@@ -4,56 +4,1038 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow, noarchive">
+<meta name="theme-color" content="#0a1626">
+<meta name="format-detection" content="telephone=no">
 <title>Aula ao vivo a cada 15 dias · Proposta para a ADVEC</title>
+<link rel="preload" href="img/img-capa.jpg" as="image">
 <style>
-  html, body { margin: 0; height: 100%; overflow: hidden; background: #060d18; -webkit-text-size-adjust: 100%; }
-  body { color: #f4ead8; font: 14px/1.45 "Avenir Next", -apple-system, system-ui, sans-serif; }
-  #trilho { display: flex; height: 100%; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory;
-    overscroll-behavior: contain; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
-  #trilho::-webkit-scrollbar { display: none; }
-  .pag { flex: 0 0 100%; height: 100%; margin: 0; box-sizing: border-box; scroll-snap-align: center; scroll-snap-stop: always;
-    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
-  .pag img { display: block; width: 100%; height: 100%; object-fit: contain; }
-  #dica { display: none; }
+  @page { size: 1280px 720px; margin: 0; }
+  :root {
+    --noite: #0a1626; --noite2: #12243c; --marinho: #041e42; --ouro: #d9a441; --ouro2: #f0c46a;
+    --areia: #f3e7cf; --apoio: #b8c2d0; --azul: #3f8dc4;
+    --tinta: #1f130b; --tinta2: #2c1b10; --marrom: #77452a; --creme: #f1dfbc; --ouro27: #f3c979;
+    /* no Mac usa Bodoni 72 e Avenir Next; fora dele, Bodoni Moda e Inter, que vão dentro do arquivo (fim da página) */
+    --serif: "Bodoni 72", "Bodoni Moda", Didot, "Iowan Old Style", Georgia, serif;
+    --sans: "Avenir Next", Avenir, Inter, "Helvetica Neue", Arial, sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; background: #04070d; overflow: hidden; }
+  body { font-family: var(--sans); color: #fff; -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility;
+         -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  p, li { text-wrap: pretty; }
+  .fala { display: none !important; }
+
+  /* palco 1280x720, escalado pelo JS */
+  #palco { position: absolute; left: 0; top: 0; width: 1280px; height: 720px; transform-origin: 0 0; perspective: 1800px;
+           overflow: hidden; background: var(--noite); }
+  /* partículas: o JS põe o canvas dentro do slide, atrás do texto, e só na capa e nas págs. 5 e 15 */
+  #particulas { position: absolute; inset: 0; width: 1280px; height: 720px; pointer-events: none; transition: opacity 1.5s; }
+  .slide { position: absolute; left: 0; top: 0; width: 1280px; height: 720px; overflow: hidden; display: none;
+           background: var(--noite); backface-visibility: hidden; }
+  .slide.ativo, .slide.sai { display: block; }
+  /* troca simples: o velho some (0,18 s) e só depois o novo aparece (0,4 s), sem giro e sem um por cima do outro */
+  .slide.ativo { z-index: 2; animation: entraSlide .4s ease-out .18s both; }
+  .slide.sai { z-index: 1; animation: saiSlide .18s ease-in both; }
+  @keyframes entraSlide { from { opacity: 0; } }
+  @keyframes saiSlide { to { opacity: 0; } }
+  /* profundidade só na capa e nas págs. 5 e 15: chega de um pouco mais fundo, sem girar */
+  .slide.ativo[data-luz="forte"] { animation-name: entraFundo; animation-duration: .7s; }
+  @keyframes entraFundo { from { opacity: 0; transform: translateZ(-120px); } }
+
+  /* camadas de fundo (decoração; podem passar da borda de propósito) */
+  .deco { position: absolute; pointer-events: none; }
+  .fundo { inset: -40px; background:
+      radial-gradient(900px 560px at 82% -12%, rgba(240,196,106,.10), transparent 62%),
+      radial-gradient(1100px 700px at 10% 110%, rgba(4,30,66,.9), transparent 60%),
+      linear-gradient(170deg, var(--noite2) 0%, var(--noite) 62%); }
+  .v27 { background: var(--tinta); }
+  .v27 .fundo { background:
+      radial-gradient(820px 480px at 50% -14%, rgba(119,69,42,.85), transparent 66%),
+      radial-gradient(900px 500px at 50% 118%, rgba(44,27,16,1), transparent 70%),
+      var(--tinta); }
+  .estrelas { inset: -30px; opacity: .55; background-image:
+      radial-gradient(1.3px 1.3px at 20px 30px, rgba(243,231,207,.9), transparent 70%),
+      radial-gradient(1px 1px at 140px 90px, rgba(243,231,207,.7), transparent 70%),
+      radial-gradient(1.6px 1.6px at 230px 170px, rgba(240,196,106,.8), transparent 70%),
+      radial-gradient(1px 1px at 80px 200px, rgba(243,231,207,.6), transparent 70%),
+      radial-gradient(1.2px 1.2px at 60px 120px, rgba(240,196,106,.7), transparent 70%),
+      radial-gradient(1px 1px at 170px 20px, rgba(243,231,207,.6), transparent 70%);
+    background-size: 317px 233px, 317px 233px, 317px 233px, 211px 263px, 211px 263px, 211px 263px; }
+  .raios { left: var(--rx, 70%); top: -90px; width: 0; height: 0; }
+  .raios i { position: absolute; left: -80px; top: 0; width: 160px; height: 1000px; transform-origin: 50% 0;
+             transform: rotate(var(--r)); opacity: .85;
+             background: radial-gradient(ellipse 50% 100% at 50% 0%, rgba(240,196,106,var(--a, .2)), rgba(240,196,106,0) 74%); }
+  .v27 .raios i { background: radial-gradient(ellipse 50% 100% at 50% 0%, rgba(243,201,121,var(--a, .2)), rgba(243,201,121,0) 74%); }
+  .ativo .raios { animation: balanca 18s ease-in-out infinite alternate; }
+  .ativo .raios i { animation: respira 6s ease-in-out infinite alternate; animation-delay: var(--d, 0s); }
+  .ativo .estrelas { animation: deriva2 40s ease-in-out infinite alternate; }
+  .ativo .deriva { animation: deriva 26s ease-in-out infinite alternate; }
+  @keyframes respira { from { opacity: .4; } to { opacity: 1; } }
+  @keyframes balanca { from { transform: rotate(-3deg); } to { transform: rotate(3deg); } }
+  @keyframes deriva { to { transform: translate3d(-14px, -8px, 0) scale(1.035); } }
+  @keyframes deriva2 { to { transform: translate3d(22px, 12px, 0); } }
+  /* parado há 10 s, com o painel N aberto ou no modo leve (L): o movimento sem fim congela e as partículas somem */
+  .parado .ativo .raios, .parado .ativo .raios i, .parado .ativo .estrelas, .parado .ativo .deriva,
+  .com-notas .ativo .raios, .com-notas .ativo .raios i, .com-notas .ativo .estrelas, .com-notas .ativo .deriva { animation-play-state: paused; }
+  .parado #particulas, .com-notas #particulas, .leve #particulas { opacity: 0; }
+  .leve .estrelas, .leve .raios { display: none; }
+  .leve .deriva { animation: none !important; }
+
+  /* texto */
+  .conteudo { position: absolute; inset: 0; padding: 62px 72px 84px; }
+  .rotulo { font: 600 15px/1 var(--sans); letter-spacing: .2em; text-transform: uppercase; color: var(--ouro);
+            display: flex; align-items: center; gap: 14px; }
+  .rotulo::before { content: ""; width: 38px; height: 1px; background: currentColor; }
+  h1, h2 { font-family: var(--serif); font-weight: 400; color: #fff; letter-spacing: -.005em; }
+  h2 { font-size: 52px; line-height: 1.08; margin-top: 18px; }
+  h1 em, h2 em { font-style: italic; color: var(--ouro2); }
+  .v27 .rotulo { color: var(--ouro27); }
+  .v27 h2 { color: var(--creme); }
+  .v27 h2 em { color: var(--ouro27); }
+  /* campo a preencher: discreto, para o olho não ir direto ao vazio */
+  .ph { display: inline-block; padding: 0 .38em; border: 1px solid rgba(184,194,208,.4); border-radius: 6px;
+        background: none; color: var(--areia); font-weight: 500; line-height: 1.25; font-style: normal; }
+  .rodape { position: absolute; left: 72px; right: 72px; bottom: 28px; display: flex; justify-content: space-between; align-items: baseline;
+            font: 500 12.5px/1 var(--sans); letter-spacing: .16em; text-transform: uppercase; color: var(--apoio); }
+  .rodape::before { content: ""; position: absolute; left: 0; right: 0; top: -14px; height: 1px;
+                    background: linear-gradient(90deg, rgba(217,164,65,.55), rgba(217,164,65,0) 70%); }
+  .rodape b { font: 400 18px/1 var(--serif); letter-spacing: .06em; color: var(--ouro2); }
+  .v27 .rodape { color: #d9c7a6; }
+  .v27 .rodape b { color: var(--ouro27); }
+  .credito { position: absolute; font: 500 11.5px/1.3 var(--sans); letter-spacing: .04em; color: var(--apoio); }
+
+  /* entrada dos elementos (só no modo animado) */
+  .ativo .entra { animation: sobe .8s cubic-bezier(.2,.75,.25,1) both; animation-delay: calc(var(--e0, .5s) + var(--i, 0) * .14s); }
+  @keyframes sobe { from { opacity: 0; transform: translateY(12px); } }
+
+  /* versículos, palavra por palavra */
+  .verso { font-family: var(--serif); font-style: italic; color: var(--creme); }
+  .verso em { font-style: italic; color: var(--ouro27); }
+  .verso .w { display: inline-block; }
+  .ativo .verso-anim .w { animation: palavra 1s cubic-bezier(.2,.75,.25,1) both;
+                          animation-delay: calc(var(--v0, .5s) + var(--i) * var(--vp, .11s)); }
+  @keyframes palavra { from { opacity: 0; transform: translateY(14px); } }
+  .ref { font: 600 13.5px/1.3 var(--sans); letter-spacing: .2em; text-transform: uppercase; color: var(--ouro27); }
+  .ref small { font-size: 13px; letter-spacing: .02em; text-transform: none; font-weight: 500; color: #d9c7a6; }
+  .faixa-verso { border-top: 1px solid rgba(240,196,106,.35); padding-top: 16px; }
+  .faixa-verso .verso { font-size: 23px; line-height: 1.35; color: var(--areia); }
+  .faixa-verso .ref { margin-top: 10px; color: var(--ouro2); }
+  .faixa-verso .ref small { color: var(--apoio); }
+  .v27 .faixa-verso .verso { color: var(--creme); }
+  .v27 .faixa-verso .ref { color: var(--ouro27); }
+  .v27 .faixa-verso .ref small { color: #d9c7a6; }
+
+  /* 1 · capa */
+  .capa .foto { inset: -20px; background: var(--img-capa) 78% 30% / cover no-repeat; }
+  /* o último radial apaga a cadeira atrás do braço (perto de 685 x 600) */
+  .capa .veu { inset: 0; background:
+      radial-gradient(150px 120px at 685px 600px, rgba(10,22,38,.92), rgba(10,22,38,0) 100%),
+      linear-gradient(90deg, var(--noite) 0%, var(--noite) 36%, rgba(10,22,38,.78) 52%, rgba(10,22,38,.22) 74%, rgba(10,22,38,.30) 100%),
+      linear-gradient(0deg, rgba(10,22,38,.85) 0%, rgba(10,22,38,0) 30%),
+      radial-gradient(520px 380px at 70% 8%, rgba(240,196,106,.16), transparent 70%); }
+  .capa .conteudo { padding: 0 0 40px 72px; width: 760px; display: flex; flex-direction: column; justify-content: center; }
+  .capa h1 { font-size: 66px; line-height: 1.04; margin-top: 18px; max-width: 640px; }
+  .capa .sub { font-size: 23px; line-height: 1.4; color: var(--areia); margin-top: 26px; max-width: 600px; }
+  .capa .meta { font-size: 16px; color: var(--apoio); margin-top: 14px; letter-spacing: .02em; }
+  .capa .entra { --e0: .7s; }
+  .capa .credito { right: 28px; bottom: 22px; text-shadow: 0 1px 2px #000; }
+
+  /* 2 · honra */
+  .honra .conteudo { width: 640px; }
+  .fatos { list-style: none; margin-top: 30px; }
+  .fatos li { font-size: 21px; line-height: 1.3; color: var(--areia); padding: 8px 0 8px 30px; position: relative; }
+  .fatos li::before { content: ""; position: absolute; left: 4px; top: 18px; width: 8px; height: 8px; transform: rotate(45deg); background: var(--ouro); }
+  .fatos b { font: 400 25px/1 var(--serif); color: var(--ouro2); }
+  .virada { font: italic 400 29px/1.25 var(--serif); color: #fff; margin-top: 26px; max-width: 560px; }
+  .virada em { color: var(--ouro2); }
+  /* três fotos retas, do mesmo tamanho e com a mesma cor: os três ensinam, nenhum vem na frente */
+  .trio { position: absolute; left: 676px; top: 168px; width: 532px; height: 340px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  .trio figure { position: relative; border-radius: 12px; overflow: hidden; border: 1px solid rgba(240,196,106,.45);
+                 box-shadow: 0 24px 50px rgba(0,0,0,.45); background: #111 center / cover no-repeat; }
+  .trio figure::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 65%, rgba(10,22,38,.35)); }
+  .trio .f1 { background-image: var(--img-elizete); }
+  .trio .f2 { background-image: var(--img-silas); }
+  .trio .f3 { background-image: var(--img-filho); }
+  .ativo .trio figure { animation: carta .9s cubic-bezier(.2,.75,.25,1) both; animation-delay: calc(.6s + var(--i, 0) * .15s); }
+  @keyframes carta { from { opacity: 0; transform: translateY(16px); } }
+  .honra .credito { right: 72px; bottom: 58px; }
+
+  /* cartões genéricos */
+  .cartao { background: linear-gradient(180deg, rgba(18,36,60,.92), rgba(10,22,38,.92)); border: 1px solid rgba(240,196,106,.32);
+            border-radius: 16px; box-shadow: 0 24px 50px rgba(0,0,0,.35); }
+
+  /* 3 · palpites */
+  .palpites { display: grid; grid-template-columns: repeat(3, 1fr); gap: 28px; }
+  .palpites .cartao { padding: 22px 28px 26px; min-height: 360px; }
+  .num { font: 400 86px/1 var(--serif); color: var(--ouro2); }
+  .palpites .q { font-size: 22px; line-height: 1.35; color: #fff; margin-top: 10px; min-height: 90px; }
+  .opc { list-style: none; margin-top: 16px; }
+  .opc li { font-size: 19px; color: var(--areia); padding: 9px 0; border-top: 1px solid rgba(184,194,208,.18); }
+  .opc li b { display: inline-block; width: 32px; font-weight: 600; color: var(--ouro); }
+
+  /* bloco principal no meio da altura que sobra (págs. 3, 4, 6, 7, 9 a 14 e 16) */
+  .conteudo:has(> .meio) { display: flex; flex-direction: column; }
+  .meio { margin-block: auto; }
+
+  /* 4 · respostas: três números soltos, sem caixa, separados por fio de ouro (não repete a grade da pág. 3) */
+  .respostas { display: grid; grid-template-columns: repeat(3, 1fr); }
+  .respostas > div { padding: 6px 36px 10px; border-left: 1px solid rgba(240,196,106,.4); }
+  .respostas > div:first-child { padding-left: 0; border-left: 0; }
+  .tag { font: 600 14px/1 var(--sans); letter-spacing: .18em; text-transform: uppercase; color: var(--ouro); }
+  .respostas .l { font-size: 20px; line-height: 1.35; color: var(--areia); margin-top: 18px; height: 45px; display: flex; align-items: center; }
+  .grandao { display: block; font: 400 92px/1 var(--serif); color: var(--ouro2); margin-top: 14px; letter-spacing: -.01em; white-space: nowrap; }
+  .respostas .l2 { font-size: 20px; line-height: 1.35; color: var(--areia); margin-top: 14px; }
+  .pontos12 { display: grid; grid-template-columns: repeat(12, 14px); gap: 7px; margin-top: 18px; height: 45px; align-content: center; }
+  .pontos12 i { width: 14px; height: 14px; border-radius: 50%; border: 1.5px solid rgba(184,194,208,.55); }
+  .pontos12 i.s { background: var(--ouro2); border-color: var(--ouro2); box-shadow: 0 0 10px rgba(240,196,106,.55); }
+  .nota-rodape { position: absolute; left: 72px; bottom: 66px; font: 400 16px/1.3 var(--sans); letter-spacing: .01em; color: var(--apoio); }
+
+  /* 5 · versículo em tela cheia */
+  .versiculo .centro { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 0 130px 30px; text-align: center; }
+  .aspas { font: 400 120px/0.6 var(--serif); color: var(--ouro27); opacity: .85; height: 52px; }
+  .versiculo .verso { font-size: 50px; line-height: 1.28; margin-top: 18px; }
+  .versiculo .ref { margin-top: 34px; display: flex; align-items: center; gap: 18px; font-size: 15px; }
+  .versiculo .ref::before, .versiculo .ref::after { content: ""; width: 56px; height: 1px; background: currentColor; opacity: .7; }
+  .versiculo .ref.entra { --e0: 3.6s; }
+
+  /* 6 · como é hoje */
+  /* linhas sem caixa (só um fio em cima); a que falta ganha fio de ouro à esquerda e fundo leve */
+  .linhas { display: grid; }
+  .linha { display: grid; grid-template-columns: 290px 1fr; align-items: center; gap: 24px; padding: 22px 4px;
+           border-top: 1px solid rgba(184,194,208,.22); }
+  .linha .k { font: 400 27px/1.15 var(--serif); color: #fff; }
+  .linha .t { font-size: 21px; line-height: 1.4; color: var(--areia); }
+  .linha.vazio { display: block; margin-top: 18px; padding: 22px 28px; border: 0; border-left: 3px solid var(--ouro2);
+                 background: linear-gradient(90deg, rgba(240,196,106,.09), rgba(240,196,106,.02)); }
+  .linha.vazio .t { font-size: 22px; color: #fff; }
+  .linha.vazio .nao { display: block; font: italic 400 38px/1.15 var(--serif); color: var(--ouro2); margin-top: 8px; }
+
+  /* 7 · palavras da casa */
+  /* três citações grandes, uma embaixo da outra, com a fonte na coluna da direita; cada uma entra no seu tempo */
+  .falas3 { display: grid; }
+  .falas3 > div { display: grid; grid-template-columns: 1fr 250px; gap: 40px; align-items: baseline; padding: 20px 0;
+                  border-top: 1px solid rgba(240,196,106,.28); }
+  .falas3 > div:first-child { border-top: 0; }
+  .falas3 q { quotes: "“" "”"; display: block; font: italic 400 34px/1.28 var(--serif); color: #fff; }
+  .falas3 .de { font: 600 13.5px/1.4 var(--sans); letter-spacing: .14em; text-transform: uppercase; color: var(--ouro); text-align: right; }
+  .falas3 .entra { --e0: .9s; animation-delay: calc(var(--e0) + var(--j, 0) * 1.1s); }
+
+  /* 8 · a aula */
+  .aula .conteudo { width: 720px; }
+  .abre { font: 400 28px/1.3 var(--serif); color: #fff; margin-top: 24px; }
+  .aula .p { font-size: 20px; line-height: 1.45; color: var(--areia); margin-top: 14px; }
+  .aula .p b { color: var(--ouro2); font-weight: 600; }
+  .aula .faixa-verso { position: absolute; left: 72px; width: 620px; bottom: 74px; }
+  /* moldura reta; foto do pastor falando ao povo (mesmo tratamento de cor das fotos da pág. 2) */
+  .moldura { position: absolute; right: 72px; top: 70px; width: 420px; height: 540px; }
+  .moldura .q { position: absolute; inset: 0; border-radius: 16px; overflow: hidden;
+                border: 1px solid rgba(240,196,106,.5); box-shadow: 0 30px 70px rgba(0,0,0,.5);
+                background: #111 var(--img-aula) center / cover no-repeat; }
+  .moldura .q::after { content: ""; position: absolute; inset: 0; background: linear-gradient(0deg, rgba(10,22,38,.8), transparent 22%); }
+  .ativo .moldura .q { animation: carta 1s cubic-bezier(.2,.75,.25,1) .4s both; }
+  .aula .credito { right: 96px; bottom: 120px; z-index: 3; text-shadow: 0 1px 2px #000; }
+  .aula .faixa-verso .verso-anim { --v0: 1.6s; --vp: .06s; }
+
+  /* 9 · o seu tempo */
+  .tempo { display: grid; grid-template-columns: 430px 1fr; gap: 26px; }
+  .tempo .cartao { padding: 26px 30px; }
+  /* a parte do pastor em destaque: fundo azul mais claro, borda de ouro mais forte e fio grosso à esquerda (sem brilho) */
+  .tempo .cartao.leve { border-color: rgba(240,196,106,.85); border-left: 4px solid var(--ouro2); background: var(--noite2); }
+  .tempo .k { font: 400 28px/1.15 var(--serif); color: var(--ouro2); }
+  .tempo .t { font-size: 21px; line-height: 1.45; color: var(--areia); margin-top: 12px; }
+  .pergunta { margin-top: 42px; text-align: center; padding: 26px 40px; border-top: 1px solid rgba(240,196,106,.45); border-bottom: 1px solid rgba(240,196,106,.45);
+              font: italic 400 36px/1.25 var(--serif); color: #fff; }
+
+  /* 13 · a ferramenta */
+  .ferr { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; }
+  .ferr .cartao { padding: 26px 32px 28px; min-height: 330px; }
+  .ferr .k { font: 400 30px/1.1 var(--serif); color: var(--ouro2); }
+  .ferr ul { list-style: none; margin-top: 16px; }
+  .ferr li { font-size: 21px; line-height: 1.35; color: #fff; padding: 11px 0 11px 40px; position: relative; border-top: 1px solid rgba(184,194,208,.15); }
+  .ferr li::before { content: ""; position: absolute; left: 2px; top: 15px; width: 20px; height: 20px; border-radius: 50%; background: var(--ouro2);
+                     box-shadow: 0 0 12px rgba(240,196,106,.5); }
+  .ferr li::after { content: ""; position: absolute; left: 8px; top: 19px; width: 6px; height: 10px; border: solid var(--noite); border-width: 0 2.5px 2.5px 0; transform: rotate(45deg); }
+  .ferr .cartao.falta { background: rgba(28,44,66,.55); border: 1px solid rgba(184,194,208,.5); }
+  .ferr .cartao.falta .k { color: var(--areia); }
+  .ferr .falta .t { font-size: 24px; line-height: 1.5; color: var(--areia); margin-top: 18px; }
+
+  /* 14 · igreja fundadora */
+  .temporada { display: grid; grid-template-columns: 1fr 470px; gap: 30px; align-items: center; padding: 22px 30px; }
+  .temporada .t { font: 400 28px/1.3 var(--serif); color: #fff; }
+  .mensal-txt { display: none; }
+  body.mensal .quinzenal-txt { display: none; }
+  body.mensal .mensal-txt { display: inline; }
+  .seis { display: grid; grid-template-columns: repeat(6, 1fr); gap: 14px; }
+  .seis span { display: grid; place-items: center; width: 56px; height: 56px; border-radius: 50%; border: 1.5px solid rgba(184,194,208,.5);
+               font: 400 24px/1 var(--serif); color: var(--areia); }
+  .seis span.av { border: 2px solid var(--ouro2); color: var(--noite); background: var(--ouro2); box-shadow: 0 0 18px rgba(240,196,106,.5); }
+  .regras { display: grid; grid-template-columns: 1fr 1fr; gap: 18px 22px; margin-top: 22px; }
+  .regras .cartao { padding: 18px 26px; font-size: 20px; line-height: 1.42; color: var(--areia); min-height: 92px; }
+  .regras b { color: #fff; font-weight: 600; }
+
+  /* 15 · 2027 */
+  .ano .conteudo { width: 700px; }
+  .ano .t3 p { font-size: 21px; line-height: 1.45; color: var(--creme); margin-top: 14px; }
+  .ano .t3 p:first-child { margin-top: 26px; }
+  .ano .faixa-verso { position: absolute; left: 72px; width: 600px; bottom: 74px; }
+  .ano .faixa-verso .verso { font-size: 30px; }
+  .ano .faixa-verso .verso-anim { --v0: 1.4s; --vp: .14s; }
+  .uniao { position: absolute; right: 56px; top: 96px; width: 500px; height: 480px; }
+  .uniao svg { width: 100%; height: 100%; overflow: visible; }
+  .uniao .arco { fill: none; stroke: var(--ouro27); stroke-width: 1.6; stroke-dasharray: 420; stroke-dashoffset: 0; opacity: .85; }
+  .ativo .uniao .arco { animation: traca 2.4s cubic-bezier(.3,.6,.2,1) both; animation-delay: calc(1s + var(--i, 0) * .35s); }
+  @keyframes traca { from { stroke-dashoffset: 420; } }
+  .uniao .no { fill: var(--ouro27); }
+  .uniao .lbl { font: 600 15px var(--sans); letter-spacing: .14em; text-transform: uppercase; fill: var(--creme); }
+  .uniao .halo { fill: url(#brilho); }
+  /* o brilho acende uma vez, devagar, e fica parado */
+  .ativo .uniao .halo { animation: pulsa 3s ease-out 2.4s both; transform-origin: 250px 250px; transform-box: view-box; }
+  @keyframes pulsa { from { opacity: .3; transform: scale(.85); } }
+  .uniao .lbl.centro-lbl { fill: var(--ouro27); }
+
+  /* 16 · decisão */
+  .decisoes { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; }
+  .decisoes .cartao { padding: 26px 32px; display: grid; grid-template-columns: 70px 1fr; gap: 18px; align-items: center; min-height: 150px;
+                      border-color: rgba(240,196,106,.6); }
+  .decisoes .num { font-size: 76px; }
+  .decisoes .t { font-size: 24px; line-height: 1.45; color: #fff; }
+  .decisoes .custo { display: block; }
+  .passos { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; }
+  .passos .cartao { padding: 28px 34px; min-height: 150px; border-color: rgba(240,196,106,.6); }
+  .passos .k { font: 600 14px/1.2 var(--sans); letter-spacing: .16em; text-transform: uppercase; color: var(--ouro2); margin-bottom: 12px; }
+  .passos .t { font-size: 24px; line-height: 1.45; color: #fff; }
+  .depois { margin-top: 32px; max-width: 1060px; }
+  .depois p { font-size: 21px; line-height: 1.45; color: var(--areia); margin-top: 10px; }
+  .depois p.forte { font: italic 400 28px/1.3 var(--serif); color: #fff; margin-top: 18px; }
+  .contato { margin-top: 22px; font-size: 18px; color: var(--apoio); }
+
+
+  /* 10 a 12 · o nosso app por dentro: três telas reais por página, cada uma com o que faz e o que resolve */
+  .provoca { font-size: 21px; line-height: 1.35; color: var(--areia); margin-top: 12px; }
+  .provoca b { color: #fff; font-weight: 600; }
+  .reais { position: absolute; right: 72px; top: 54px; display: flex; align-items: center; gap: 9px; padding: 9px 16px 9px 14px;
+           border: 1px solid rgba(240,196,106,.35); border-radius: 999px; font: 500 17px/1 var(--sans); color: var(--apoio); }
+  .reais::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--ouro2); }
+  .telas { display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; }
+  .func { display: grid; grid-template-columns: 168px 1fr; gap: 14px; align-items: start; }
+  /* moldura de celular: borda fina de ouro, vidro escuro, leve giro 3D para o lado do texto */
+  .cel { width: 168px; height: 332px; padding: 5px; border-radius: 26px; background: #05080e; border: 1px solid rgba(240,196,106,.5);
+         box-shadow: 0 26px 46px rgba(0,0,0,.5); transform: perspective(900px) rotateY(5deg); position: relative; }
+  .cel .tela { position: relative; height: 100%; border-radius: 21px; overflow: hidden;
+               background: #faf8f5 var(--tela) 0 15px / 100% auto no-repeat; }
+  .cel .tela::before { content: ""; position: absolute; left: 50%; top: 4px; width: 40px; height: 8px; margin-left: -20px; border-radius: 5px; background: #05080e; }
+  .ativo .cel { animation: celEntra 1.1s cubic-bezier(.2,.75,.25,1) both; animation-delay: calc(.6s + var(--k, 0) * .22s); }
+  @keyframes celEntra { from { opacity: 0; transform: perspective(900px) rotateY(40deg) translate3d(-8px, 22px, -90px); } }
+  /* lupa: o trecho-chave da tela ampliado ~2x, com borda de ouro, sobre a parte vazia do celular */
+  .lupa { position: absolute; left: -6px; right: -6px; border-radius: 10px; outline: 2px solid var(--ouro2);
+          box-shadow: 0 12px 26px rgba(0,0,0,.5); background-color: #faf8f5; background-repeat: no-repeat; }
+  /* texto ao lado: títulos terminam na mesma linha e o fio do "Resolve" fica na mesma altura nas 3 colunas */
+  .exp { padding-top: 36px; }
+  .exp h3 { font: 400 23px/1.12 var(--serif); color: var(--ouro2); min-height: 2.24em; display: flex; align-items: flex-end; text-wrap: balance; }
+  .exp p { font-size: 18px; line-height: 1.36; color: var(--areia); margin-top: 8px; text-wrap: pretty; }
+  .exp p:not(.resolve) { min-height: 5.44em; }
+  .exp p.resolve { font-size: 17px; color: var(--ouro); margin-top: 10px; padding-top: 9px; border-top: 1px solid rgba(240,196,106,.3); }
+  .exp p.resolve b { font-weight: 600; }
+
+  /* painel de quem apresenta (N) e contador */
+  #notas { position: fixed; left: 0; right: 0; bottom: 0; height: 34vh; display: none; z-index: 20; overflow: auto;
+           background: #0b1220; border-top: 2px solid var(--ouro); color: #e8edf4; padding: 14px 28px 24px; font: 400 17px/1.5 var(--sans); }
+  body.com-notas #notas { display: block; }
+  #notas .cab { display: flex; gap: 16px; align-items: baseline; font-size: 13px; letter-spacing: .12em; text-transform: uppercase; color: var(--ouro2); margin-bottom: 8px; }
+  #notas .cab .dica { margin-left: auto; color: var(--apoio); letter-spacing: .04em; text-transform: none; }
+  #notas p { margin: 6px 0; max-width: 1100px; }
+  #notas p.nota { color: var(--apoio); font-style: italic; }
+  #notas #n-prox { margin-top: 10px; color: var(--apoio); font-size: 14px; }
+  /* o número da página fica só no painel N (o rodapé já numera); o contador existe só para os testes */
+  #contador { display: none; }
+  #n-modo { display: none; color: #fff; background: rgba(240,196,106,.28); padding: 3px 8px; border-radius: 4px; letter-spacing: .06em; }
+  body.mensal #n-modo { display: inline; }
+  /* janela só das falas (tecla P), para a tela do notebook quando a TV é a segunda tela */
+  body.so-falas { overflow: auto; }
+  body.so-falas #palco { display: none; }
+  body.so-falas #notas { height: 100vh; border-top: 0; font-size: 21px; padding: 20px 36px 40px; }
+  /* tela preta (B ou ponto) */
+  body.preto::after { content: ""; position: fixed; inset: 0; background: #000; z-index: 40; }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+    #particulas { display: none; }
+  }
+</style>
+<style id="embutidos">
+  /* fontes livres (SIL Open Font License 1.1): Bodoni Moda e Inter, via Google Fonts; só entram fora do Mac */
+  @font-face { font-family: 'Bodoni Moda'; font-style: normal; font-weight: 400; font-display: block; src: url(fontes/bodoni-moda.woff2) format('woff2'); }
+  @font-face { font-family: 'Bodoni Moda'; font-style: italic; font-weight: 400; font-display: block; src: url(fontes/bodoni-moda-italico.woff2) format('woff2'); }
+  @font-face { font-family: 'Inter'; font-style: normal; font-weight: 100 900; font-display: block; src: url(fontes/inter.woff2) format('woff2'); }
+  /* fotos embutidas: o arquivo abre sozinho, sem a pasta -assets */
+  :root {
+    --img-capa: url("img/img-capa.jpg");
+    --img-elizete: url("img/img-elizete.jpg");
+    --img-silas: url("img/img-silas.jpg");
+    --img-filho: url("img/img-filho.jpg");
+    /* telas reais do nosso app (págs. 10 a 12), nomes e dados cobertos */
+    --tela-a1: url("img/tela-a1.jpg");
+    --tela-a2: url("img/tela-a2.jpg");
+    --tela-a3: url("img/tela-a3.jpg");
+    --tela-b1: url("img/tela-b1.jpg");
+    --tela-b2: url("img/tela-b2.jpg");
+    --tela-b3: url("img/tela-b3.jpg");
+    --tela-c1: url("img/tela-c1.jpg");
+    --tela-c2: url("img/tela-c2.jpg");
+    --tela-c3: url("img/tela-c3.jpg");
+    --img-aula: url("img/img-aula.jpg");
+  }
+</style>
+<style id="css-6">
+  /* v6 · logo da ADVEC e fotos da casa mescladas (duas cores: noite e ouro); os textos são os da v4 */
+  :root { --logo: url("img/logo.png");
+    --simbolo: url("img/simbolo.png");
+    --m03: url("img/m03.jpg");
+    --m04: url("img/m04.jpg");
+    --m06: url("img/m06.jpg");
+    --m07: url("img/m07.jpg");
+    --m14: url("img/m14.jpg");
+    --m15: url("img/m15.jpg");
+    --m16: url("img/m16.jpg"); }
+  .mescla { inset: 0; background-size: cover; background-repeat: no-repeat; }
+  .mescla.m03 { background-image: var(--m03); background-position: center -150px; opacity: 0.6; -webkit-mask-image: radial-gradient(120% 64% at 72% 0%, #000 0%, rgba(0,0,0,.55) 46%, transparent 80%); mask-image: radial-gradient(120% 64% at 72% 0%, #000 0%, rgba(0,0,0,.55) 46%, transparent 80%); }
+  .mescla.m04 { background-image: var(--m04); background-position: center 96%; background-size: 160% auto; opacity: 0.56; -webkit-mask-image: radial-gradient(120% 64% at 60% 0%, #000 0%, rgba(0,0,0,.55) 46%, transparent 80%); mask-image: radial-gradient(120% 64% at 60% 0%, #000 0%, rgba(0,0,0,.55) 46%, transparent 80%); }
+  .mescla.m06 { background-image: var(--m06); background-position: center 24%; opacity: 0.62; -webkit-mask-image: radial-gradient(120% 64% at 78% 0%, #000 0%, rgba(0,0,0,.55) 46%, transparent 80%); mask-image: radial-gradient(120% 64% at 78% 0%, #000 0%, rgba(0,0,0,.55) 46%, transparent 80%); }
+  .mescla.m07 { background-image: var(--m07); background-position: center 30%; opacity: 0.55; -webkit-mask-image: radial-gradient(120% 64% at 70% 0%, #000 0%, rgba(0,0,0,.55) 46%, transparent 80%); mask-image: radial-gradient(120% 64% at 70% 0%, #000 0%, rgba(0,0,0,.55) 46%, transparent 80%); }
+  .mescla.m14 { background-image: var(--m14); background-position: center 0%; opacity: 0.58; -webkit-mask-image: radial-gradient(120% 64% at 68% 0%, #000 0%, rgba(0,0,0,.55) 46%, transparent 80%); mask-image: radial-gradient(120% 64% at 68% 0%, #000 0%, rgba(0,0,0,.55) 46%, transparent 80%); }
+  .mescla.m15 { background-image: var(--m15); background-position: center 0%; opacity: 0.62; -webkit-mask-image: linear-gradient(180deg, #000 0%, rgba(0,0,0,.6) 12%, transparent 22%); mask-image: linear-gradient(180deg, #000 0%, rgba(0,0,0,.6) 12%, transparent 22%); }
+  .mescla.m16 { background-image: var(--m16); background-position: right 40%; opacity: 0.56; -webkit-mask-image: radial-gradient(120% 64% at 86% 0%, #000 0%, rgba(0,0,0,.55) 46%, transparent 80%); mask-image: radial-gradient(120% 64% at 86% 0%, #000 0%, rgba(0,0,0,.55) 46%, transparent 80%); }
+  .logo-advec { background: #f4ead8; -webkit-mask: var(--logo) left center / contain no-repeat; mask: var(--logo) left center / contain no-repeat; }
+  .capa .logo-advec { left: 72px; top: 54px; width: 236px; height: 61px; opacity: .95; }
+  .logo-advec.fecho { left: auto; right: 72px; top: 50px; width: 210px; height: 54px; opacity: .92; }
+  .rodape span:not(:empty)::before { content: ""; display: inline-block; width: 14px; height: 16px; margin-right: 10px; vertical-align: -3px;
+      background: currentColor; -webkit-mask: var(--simbolo) center / contain no-repeat; mask: var(--simbolo) center / contain no-repeat; }
+  .credito.cm { right: 72px; bottom: 8px; top: auto; font-size: 10px; opacity: .72; text-shadow: none; }
+</style>
+<style id="css-movel">
+  /* celular · em pé: cada slide vira uma tela de site, um embaixo do outro, com letra de leitura;
+     deitado: os slides inteiros (imagens), passando para o lado. Os textos são os mesmos da v6. */
+  html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+  #trilho, #fim { display: none; }
+  a { color: var(--ouro2); }
+
+  @media (orientation: landscape) {
+    html, body { height: 100%; overflow: hidden; background: #060d18; }
+    #site { display: none; }
+    #trilho { display: flex; height: 100%; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory;
+      overscroll-behavior: contain; scrollbar-width: none; -webkit-overflow-scrolling: touch; cursor: pointer; }
+    #trilho::-webkit-scrollbar { display: none; }
+    .pag { flex: 0 0 100%; height: 100%; margin: 0; scroll-snap-align: center; scroll-snap-stop: always;
+      padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+    .pag img { display: block; width: 100%; height: 100%; object-fit: contain; }
+  }
+
   @media (orientation: portrait) {
-    #dica { display: block; position: fixed; left: 0; right: 0; bottom: max(26px, env(safe-area-inset-bottom)); text-align: center; color: rgba(244,234,216,.78); }
-    #dica a { color: #f0c46a; }
+    html, body { height: auto; overflow: visible; background: var(--noite); }
+    #site { display: block; }
+
+    /* cada slide: no mínimo uma tela; o que for maior continua rolando */
+    .movel .slide { position: relative; left: auto; top: auto; display: flex; flex-direction: column; width: 100%; height: auto;
+      min-height: 100vh; min-height: 100svh; overflow: hidden; backface-visibility: visible;
+      padding: max(34px, calc(env(safe-area-inset-top) + 16px)) max(22px, env(safe-area-inset-right))
+               calc(86px + env(safe-area-inset-bottom)) max(22px, env(safe-area-inset-left)); }
+    .movel .conteudo { position: relative; inset: auto; padding: 0; width: auto; z-index: 1; flex: 1 0 auto;
+      display: flex; flex-direction: column; }
+    .movel .meio { margin-block: auto; padding-top: 22px; }
+    .movel .slide > .conteudo { order: 1; }
+    .movel .slide > .trio, .movel .slide > .moldura, .movel .slide > .uniao,
+    .movel .slide > .nota-rodape, .movel .slide > .reais { order: 2; position: relative; z-index: 1; }
+    .movel .slide > .faixa-verso { order: 3; position: relative; z-index: 1; }
+
+    .movel .rotulo { font-size: 11.5px; letter-spacing: .18em; gap: 10px; line-height: 1.3; }
+    .movel .rotulo::before { width: 26px; flex: none; }
+    .movel h2 { font-size: clamp(29px, 8.6vw, 38px); line-height: 1.1; margin-top: 12px; }
+    .movel .rodape { left: max(22px, env(safe-area-inset-left)); right: max(22px, env(safe-area-inset-right));
+      bottom: calc(26px + env(safe-area-inset-bottom)); font-size: 10.5px; letter-spacing: .14em; }
+    .movel .rodape::before { top: -12px; }
+    .movel .rodape b { font-size: 15px; }
+    .movel .slide .credito { left: auto; top: auto; right: max(22px, env(safe-area-inset-right));
+      bottom: calc(56px + env(safe-area-inset-bottom)); font-size: 10px; opacity: .8; text-shadow: none; z-index: 1; }
+
+    /* fotos da casa: faixa no alto, atrás do título, apagando para baixo */
+    .movel .slide .mescla { inset: 0 0 auto 0; height: 58vh; height: 58svh; background-size: cover; background-position: center 30%;
+      -webkit-mask-image: linear-gradient(180deg, #000 0%, rgba(0,0,0,.55) 48%, transparent 100%);
+              mask-image: linear-gradient(180deg, #000 0%, rgba(0,0,0,.55) 48%, transparent 100%); }
+    .movel .slide .mescla.m03 { background-position: center 20%; }
+    .movel .slide .mescla.m04 { background-position: center 80%; }
+    .movel .slide .mescla.m06 { background-position: center 24%; }
+    .movel .slide .mescla.m07 { background-position: center 30%; }
+    .movel .slide .mescla.m14 { background-position: center 10%; }
+    .movel .slide .mescla.m15 { height: 34vh; height: 34svh; background-position: center 0%; opacity: .22; } /* a arte tem letras: fica só como textura, para não brigar com o título */
+    .movel .slide .mescla.m16 { background-position: 70% 40%; }
+
+    /* 1 · capa: foto em cima, título embaixo */
+    .movel .capa { padding-top: 0; }
+    .movel .capa .foto { inset: 0 0 auto 0; height: 68vh; height: 68svh; background-position: 74% 22%; }
+    .movel .capa .veu { inset: 0; background:
+        linear-gradient(0deg, var(--noite) 0%, var(--noite) 32%, rgba(10,22,38,.6) 48%, rgba(10,22,38,0) 66%),
+        linear-gradient(180deg, rgba(10,22,38,.7) 0%, rgba(10,22,38,0) 20%); }
+    .movel .capa .logo-advec { left: max(22px, env(safe-area-inset-left)); top: max(26px, calc(env(safe-area-inset-top) + 12px));
+      width: 168px; height: 44px; }
+    .movel .capa .conteudo { padding: 0; width: auto; flex: 1 0 auto; justify-content: flex-end; }
+    .movel .capa h1 { font-size: clamp(34px, 10.6vw, 46px); line-height: 1.05; margin-top: 14px; }
+    .movel .capa .sub { font-size: 18px; line-height: 1.4; margin-top: 16px; }
+    .movel .capa .meta { font-size: 14px; margin-top: 12px; }
+    .movel .capa .credito { bottom: calc(24px + env(safe-area-inset-bottom)); }
+
+    /* 2 · honra */
+    .movel .honra .conteudo { width: auto; }
+    .movel .fatos { margin-top: 18px; }
+    .movel .fatos li { font-size: 17px; padding: 6px 0 6px 24px; }
+    .movel .fatos li::before { top: 14px; width: 7px; height: 7px; }
+    .movel .fatos b { font-size: 20px; }
+    .movel .virada { font-size: 23px; margin-top: 18px; }
+    .movel .trio { left: auto; top: auto; width: 100%; height: 56vw; max-height: 320px; margin-top: 24px; gap: 8px; }
+    .movel .trio figure { border-radius: 10px; }
+
+    /* 3 · palpites */
+    .movel .palpites { grid-template-columns: 1fr; gap: 12px; }
+    .movel .palpites .cartao { min-height: 0; padding: 14px 18px 10px; display: grid; grid-template-columns: auto 1fr;
+      column-gap: 14px; align-items: center; }
+    .movel .palpites .num { font-size: 46px; }
+    .movel .palpites .q { font-size: 17px; line-height: 1.3; min-height: 0; margin-top: 0; }
+    .movel .opc { grid-column: 1 / -1; margin-top: 8px; }
+    .movel .opc li { font-size: 15.5px; padding: 6px 0; }
+    .movel .opc li b { width: 26px; }
+
+    /* 4 · respostas */
+    .movel .respostas { grid-template-columns: 1fr; }
+    .movel .respostas > div { padding: 14px 0 12px; border-left: 0; border-top: 1px solid rgba(240,196,106,.4); }
+    .movel .respostas > div:first-child { padding-top: 0; border-top: 0; }
+    .movel .tag { font-size: 12px; }
+    .movel .respostas .l { font-size: 16px; height: auto; margin-top: 8px; }
+    .movel .grandao { font-size: clamp(46px, 14vw, 60px); margin-top: 4px; }
+    .movel .respostas .l2 { font-size: 16px; margin-top: 6px; }
+    .movel .pontos12 { grid-template-columns: repeat(12, 12px); gap: 6px; height: auto; margin-top: 10px; }
+    .movel .pontos12 i { width: 12px; height: 12px; }
+    .movel .nota-rodape { left: auto; bottom: auto; font-size: 14px; margin-top: 18px; }
+
+    /* 5 · versículo */
+    .movel .versiculo .centro { position: relative; inset: auto; flex: 1 0 auto; padding: 0 4px; z-index: 1; }
+    .movel .aspas { font-size: 90px; height: 40px; }
+    .movel .versiculo .verso { font-size: clamp(27px, 7.8vw, 34px); margin-top: 12px; }
+    .movel .versiculo .ref { font-size: 12.5px; margin-top: 26px; gap: 12px; }
+    .movel .versiculo .ref::before, .movel .versiculo .ref::after { width: 32px; }
+
+    /* 6 · como é hoje */
+    .movel .linha { grid-template-columns: 1fr; gap: 6px; padding: 14px 2px; }
+    .movel .linha .k { font-size: 21px; }
+    .movel .linha .t { font-size: 17px; }
+    .movel .linha.vazio { padding: 16px 18px; margin-top: 12px; }
+    .movel .linha.vazio .t { font-size: 17.5px; }
+    .movel .linha.vazio .nao { font-size: 28px; }
+
+    /* 7 · palavras da casa */
+    .movel .falas3 > div { grid-template-columns: 1fr; gap: 8px; padding: 16px 0; }
+    .movel .falas3 q { font-size: clamp(22px, 6.4vw, 27px); }
+    .movel .falas3 .de { text-align: left; font-size: 11.5px; }
+
+    /* 8 · a aula */
+    .movel .aula .conteudo { width: auto; }
+    .movel .abre { font-size: 21px; margin-top: 16px; }
+    .movel .aula .p { font-size: 16.5px; }
+    .movel .moldura { right: auto; top: auto; width: 100%; height: 66vw; max-height: 360px; margin-top: 24px; }
+    .movel .faixa-verso { left: auto; bottom: auto; width: auto; margin-top: 24px; }
+    .movel .faixa-verso .verso { font-size: 19px; }
+    .movel .faixa-verso .ref { font-size: 11.5px; }
+
+    /* 9 · o seu tempo */
+    .movel .tempo { grid-template-columns: 1fr; gap: 12px; }
+    .movel .tempo .cartao { padding: 18px 20px; }
+    .movel .tempo .k { font-size: 22px; }
+    .movel .tempo .t { font-size: 16.5px; margin-top: 8px; }
+    .movel .pergunta { margin-top: 24px; padding: 18px 4px; font-size: 24px; }
+
+    /* 10 a 12 · telas do app: celular pequeno à esquerda, texto à direita */
+    .movel .provoca { font-size: 16.5px; }
+    .movel .telas { grid-template-columns: 1fr; gap: 20px; }
+    .movel .func { grid-template-columns: 118px 1fr; gap: 16px; align-items: center; }
+    .movel .cel { transform: scale(.7); transform-origin: 0 0; margin: 0 -50px -100px 0; }
+    .movel .exp { padding-top: 0; }
+    .movel .exp h3 { font-size: 19px; min-height: 0; display: block; }
+    .movel .exp p { font-size: 14.5px; line-height: 1.38; margin-top: 6px; }
+    .movel .exp p:not(.resolve) { min-height: 0; }
+    .movel .exp p.resolve { font-size: 14px; margin-top: 8px; padding-top: 7px; }
+    .movel .reais { right: auto; top: auto; align-self: flex-start; margin-top: 20px; font-size: 12px; padding: 7px 12px 7px 10px; }
+
+    /* 13 · a ferramenta */
+    .movel .ferr { grid-template-columns: 1fr; gap: 14px; }
+    .movel .ferr .cartao { min-height: 0; padding: 18px 20px; }
+    .movel .ferr .k { font-size: 23px; }
+    .movel .ferr ul { margin-top: 10px; }
+    .movel .ferr li { font-size: 16.5px; padding: 9px 0 9px 34px; }
+    .movel .ferr li::before { left: 2px; top: 11px; width: 18px; height: 18px; }
+    .movel .ferr li::after { left: 8px; top: 14px; width: 5px; height: 9px; }
+    .movel .ferr .falta .t { font-size: 17.5px; margin-top: 10px; }
+
+    /* 14 · igreja fundadora */
+    .movel .temporada { grid-template-columns: 1fr; gap: 16px; padding: 18px 20px; }
+    .movel .temporada .t { font-size: 20px; }
+    .movel .seis { display: flex; justify-content: space-between; gap: 4px; }
+    .movel .seis span { width: 36px; height: 36px; font-size: 17px; }
+    .movel .regras { grid-template-columns: 1fr; gap: 10px; margin-top: 12px; }
+    .movel .regras .cartao { padding: 14px 18px; font-size: 16px; min-height: 0; }
+
+    /* 15 · 2027 */
+    .movel .ano .conteudo { width: auto; }
+    .movel .ano .t3 p { font-size: 16.5px; margin-top: 10px; }
+    .movel .ano .t3 p:first-child { margin-top: 16px; }
+    .movel .uniao { right: auto; top: auto; width: 100%; max-width: 340px; height: 74vw; max-height: 330px; margin: 18px auto 0; }
+    .movel .ano .faixa-verso .verso { font-size: 24px; }
+
+    /* 16 · o próximo passo */
+    .movel .passos { grid-template-columns: 1fr; gap: 12px; }
+    .movel .passos .cartao { min-height: 0; padding: 18px 20px; }
+    .movel .passos .k { font-size: 11.5px; margin-bottom: 8px; }
+    .movel .passos .t { font-size: 17px; }
+    .movel .depois { margin-top: 18px; }
+    .movel .depois p { font-size: 16.5px; }
+    .movel .depois p.forte { font-size: 22px; }
+    .movel .contato { font-size: 15px; margin-top: 14px; }
+    .movel .logo-advec.fecho { left: max(22px, env(safe-area-inset-left)); right: auto; top: auto;
+      bottom: calc(50px + env(safe-area-inset-bottom)); width: 112px; height: 29px; }
+
+    /* fim da página */
+    #fim { display: block; padding: 26px max(22px, env(safe-area-inset-right)) calc(34px + env(safe-area-inset-bottom)) max(22px, env(safe-area-inset-left));
+      text-align: center; font: 15px/1.5 var(--sans); color: var(--apoio); border-top: 1px solid rgba(240,196,106,.25); background: #060d18; }
+    #fim p + p { margin-top: 10px; }
+
+    /* v8 · achados da verificação */
+    /* links do fim: um por linha, com área de toque de verdade (o "·" some) */
+    #fim p + p { font-size: 0; }
+    #fim p + p a { display: block; font-size: 15px; padding: 12px 8px; }
+    /* slide 14: as 6 bolinhas encolhem junto com o cartão (letra grande / zoom do sistema) */
+    .movel .seis { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; }
+    .movel .seis span { justify-self: center; width: 100%; max-width: 36px; }
+    @supports (aspect-ratio: 1 / 1) { .movel .seis span { height: auto; aspect-ratio: 1 / 1; } }
+    /* slide 15: nomes do mapa legíveis (o SVG encolhe para cerca de metade); "Estados Unidos" pode passar da caixa */
+    .movel .uniao svg { overflow: visible; }
+    .movel .uniao .lbl { font-size: 20px; letter-spacing: .04em; }
+    /* letras de apoio um pouco maiores; logo do fim acima da linha do rodapé */
+    .movel .rodape { font-size: 11.5px; }
+    .movel .slide .credito { font-size: 11px; }
+    .movel .logo-advec.fecho { bottom: calc(58px + env(safe-area-inset-bottom)); }
+    /* rótulo e título sobre foto: sombra escura para não brigar com letreiros da foto */
+    .movel .slide .rotulo { text-shadow: 0 1px 6px rgba(5,12,24,.95), 0 0 2px rgba(5,12,24,.9); }
+    .movel .slide h2 { text-shadow: 0 2px 14px rgba(5,12,24,.85); }
   }
 </style>
 </head>
-<body>
-<main id="trilho">
+<body class="movel">
+<div id="site">
+<section id="s01" class="slide capa" data-luz="forte" data-titulo="Capa">
+  <div class="deco foto deriva" role="img" aria-label="Pr. Silas Malafaia, retrato"></div>
+  <div class="deco veu"></div>
+  <div class="deco logo-advec" role="img" aria-label="Logo da Assembleia de Deus Vitória em Cristo" data-nao-copy></div>
+  <div class="deco estrelas"></div>
+  <div class="deco raios" style="--rx:70%"><i style="--r:-34deg;--d:0s;--a:.16"></i><i style="--r:-16deg;--d:1.5s;--a:.22"></i><i style="--r:0deg;--d:.7s;--a:.26"></i><i style="--r:15deg;--d:2.2s;--a:.2"></i><i style="--r:33deg;--d:1.1s;--a:.14"></i></div>
+  <div class="conteudo">
+    <div class="rotulo entra">Proposta para a ADVEC</div>
+    <h1 class="entra">O que o seu povo faz <em>quando é convidado?</em></h1>
+    <p class="sub entra">Três palpites, uma descoberta e uma proposta.</p>
+    <p class="meta entra">Apresentado por <span class="ph">[●]</span> · Dezembro de 2026</p>
+  </div>
+  <div class="credito" data-nao-copy>Foto: divulgação silasmalafaia.com</div>
+</section>
+<section id="s02" class="slide honra" data-titulo="Não viemos ensinar o senhor a ensinar">
+  <div class="deco fundo"></div>
+  <div class="deco estrelas"></div>
+  <div class="conteudo">
+    <div class="rotulo entra">Antes de tudo</div>
+    <h2 class="entra">Não viemos ensinar o senhor <em>a ensinar</em></h2>
+    <ul class="fatos entra">
+      <li>TV desde <b>1982</b></li>
+      <li>Eslavec, <b>17ª</b> edição</li>
+      <li>Faculdade com graduação em Teologia</li>
+      <li>Liderança Extraordinária, <b>18</b> módulos</li>
+      <li>A Pra. Elizete e o Pr. Silas Filho também ensinam.</li>
+    </ul>
+    <p class="virada entra">O que trazemos não é sobre quem ensina.<br><em>É sobre quem ouve.</em></p>
+  </div>
+  <div class="trio" aria-hidden="true">
+    <figure class="f1" style="--i:1" role="img" aria-label="Pra. Elizete Malafaia pregando"></figure>
+    <figure class="f2" style="--i:0" role="img" aria-label="Pr. Silas Malafaia pregando"></figure>
+    <figure class="f3" style="--i:2" role="img" aria-label="Pr. Silas Malafaia Filho pregando"></figure>
+  </div>
+  <div class="credito" data-nao-copy>Fotos: divulgação ADVEC</div>
+  <div class="rodape"><span>Proposta para a ADVEC</span><b>02 / 16</b></div>
+</section>
+<section id="s03" class="slide" data-titulo="O senhor conhece este povo. Três palpites.">
+  <div class="deco fundo"></div>
+  <div class="deco mescla m03" aria-hidden="true"></div>
+  <div class="deco estrelas"></div>
+  <div class="conteudo">
+    <div class="rotulo entra">Palpites</div>
+    <h2 class="entra">O senhor conhece este povo. <em>Três palpites.</em></h2>
+    <div class="palpites meio">
+      <div class="cartao entra"><div class="num">1</div><p class="q">Live mais vista em 8 semanas?</p>
+        <ul class="opc"><li><b>A)</b> Santa Ceia</li><li><b>B)</b> Culto da Vitória</li><li><b>C)</b> Vigília</li></ul></div>
+      <div class="cartao entra"><div class="num">2</div><p class="q">Mensagens escritas na live?</p>
+        <ul class="opc"><li><b>A)</b> 200</li><li><b>B)</b> Mais de 2.000</li><li><b>C)</b> 20.000</li></ul></div>
+      <div class="cartao entra"><div class="num">3</div><p class="q">Convite para orar: quantos dos 12 comentários pediam oração?</p>
+        <ul class="opc"><li><b>A)</b> 8</li><li><b>B)</b> 3</li><li><b>C)</b> 1</li></ul></div>
+    </div>
+  </div>
+  <div class="credito cm" data-nao-copy>Foto: divulgação ADVEC</div>
+  <div class="rodape"><span>Proposta para a ADVEC</span><b>03 / 16</b></div>
+</section>
+<section id="s04" class="slide" data-titulo="Quando a casa chama, o povo responde">
+  <div class="deco fundo"></div>
+  <div class="deco mescla m04" aria-hidden="true"></div>
+  <div class="deco estrelas"></div>
+  <div class="conteudo">
+    <div class="rotulo entra">As respostas</div>
+    <h2 class="entra">Quando a casa chama, <em>o povo responde</em></h2>
+    <div class="respostas meio">
+      <div class="entra"><div class="tag">1 · C</div>
+        <p class="l">Vigília da Resposta, 11/12.</p><span class="grandao">82.272</span><p class="l2">visualizações, 6h10 no ar.</p></div>
+      <div class="entra"><div class="tag">2 · B</div>
+        <p class="l">pelo menos</p><span class="grandao">2.211</span><p class="l2">mensagens.</p></div>
+      <div class="entra"><div class="tag">3 · A</div>
+        <div class="pontos12" aria-hidden="true" data-nao-copy><i class="s"></i><i class="s"></i><i class="s"></i><i class="s"></i><i class="s"></i><i class="s"></i><i class="s"></i><i class="s"></i><i></i><i></i><i></i><i></i></div>
+        <span class="grandao">8 de 12</span><p class="l2">comentários pediam oração.</p></div>
+    </div>
+  </div>
+  <p class="nota-rodape entra">Visualização não é pessoa. As mensagens contadas são o mínimo.</p>
+  <div class="credito cm" data-nao-copy>Foto: divulgação ADVEC</div>
+  <div class="rodape"><span>Proposta para a ADVEC</span><b>04 / 16</b></div>
+</section>
+<section id="s05" class="slide versiculo v27" data-luz="forte" data-titulo="Atos 8:31">
+  <div class="deco fundo"></div>
+  <div class="deco estrelas"></div>
+  <div class="deco raios" style="--rx:50%"><i style="--r:-30deg;--d:.4s;--a:.14"></i><i style="--r:-12deg;--d:1.8s;--a:.2"></i><i style="--r:4deg;--d:0s;--a:.24"></i><i style="--r:20deg;--d:1.2s;--a:.18"></i><i style="--r:36deg;--d:2.4s;--a:.12"></i></div>
+  <div class="centro">
+    <div class="aspas" aria-hidden="true" data-nao-copy>&ldquo;</div>
+    <p class="verso verso-anim" style="--v0:.6s;--vp:.13s">E ele disse: Como poderei entender, se alguém me não ensinar? E rogou a Filipe que subisse e <em>com ele se assentasse.</em></p>
+    <p class="ref entra">Atos 8:31 (ARC)</p>
+  </div>
+  <div class="rodape"><span></span><b>05 / 16</b></div>
+</section>
+<section id="s06" class="slide" data-titulo="Hoje, a conversa acaba quando a live acaba">
+  <div class="deco fundo"></div>
+  <div class="deco mescla m06" aria-hidden="true"></div>
+  <div class="deco estrelas"></div>
+  <div class="conteudo">
+    <div class="rotulo entra">Como é hoje</div>
+    <h2 class="entra">Hoje, a conversa acaba <em>quando a live acaba</em></h2>
+    <div class="linhas meio">
+      <div class="linha entra"><div class="k">TV, cultos e lives:</div><div class="t">o senhor fala; o povo ouve e escreve.</div></div>
+      <div class="linha entra"><div class="k">Faculdade e Eslavec:</div><div class="t">ao vivo, para inscritos.</div></div>
+      <div class="linha vazio entra"><div class="t">Um encontro regular, aberto à casa, para perguntar ao senhor e ouvir a resposta na hora:</div><span class="nao">não encontramos.</span></div>
+    </div>
+  </div>
+  <div class="credito cm" data-nao-copy>Foto: divulgação ADVEC</div>
+  <div class="rodape"><span>Proposta para a ADVEC</span><b>06 / 16</b></div>
+</section>
+<section id="s07" class="slide" data-titulo="Não é ideia nossa. A casa já disse.">
+  <div class="deco fundo"></div>
+  <div class="deco mescla m07" aria-hidden="true"></div>
+  <div class="deco estrelas"></div>
+  <div class="conteudo">
+    <div class="rotulo entra">Nas palavras da casa</div>
+    <h2 class="entra">Não é ideia nossa. <em>A casa já disse.</em></h2>
+    <div class="falas3 meio">
+      <div class="entra" style="--j:0"><q>Meu desejo é alcançar todos os apaixonados por estudar as escrituras de maneira profunda e estruturada.</q><div class="de">Malafaia Club, 2021</div></div>
+      <div class="entra" style="--j:1"><q>Meu desejo é caminhar com você (…)</q><div class="de">Liderança Vitoriosa</div></div>
+      <div class="entra" style="--j:2"><q>(…) um diferencial, que são as nossas aulas ao vivo (…)</q><div class="de">Faculdade, TV, 12/12/2026</div></div>
+    </div>
+  </div>
+  <div class="credito cm" data-nao-copy>Foto: divulgação ADVEC</div>
+  <div class="rodape"><span>Proposta para a ADVEC</span><b>07 / 16</b></div>
+</section>
+<section id="s08" class="slide aula" data-titulo="A cada 15 dias, o senhor responde ao vivo">
+  <div class="deco fundo"></div>
+  <div class="deco estrelas"></div>
+  <div class="deco raios" style="--rx:80%"><i style="--r:-22deg;--d:.3s;--a:.12"></i><i style="--r:-4deg;--d:1.4s;--a:.18"></i><i style="--r:14deg;--d:.8s;--a:.12"></i></div>
+  <div class="moldura" aria-hidden="true"><div class="q" role="img" aria-label="Pr. Silas Malafaia no palco, falando ao povo num estádio cheio"></div></div>
+  <div class="conteudo">
+    <div class="rotulo entra">A proposta</div>
+    <h2 class="entra">A cada 15 dias, o senhor <em>responde ao vivo</em></h2>
+    <p class="abre entra">O senhor ensina. O povo pergunta e ouve a resposta. Todos oram juntos no fim.</p>
+    <p class="p entra"><b>Cerca de 1h30:</b> abertura, ensino, aplicação, perguntas e oração.</p>
+    <p class="p entra">Mesmo dia e hora, fora do dia do GVV. Termina com o convite para o culto.</p>
+  </div>
+  <div class="faixa-verso">
+    <p class="verso verso-anim">“O homem se alegra na resposta da sua boca, e a palavra, a seu tempo, <em>quão boa é!</em>”</p>
+    <p class="ref entra" style="--e0:2.6s">Provérbios 15:23 (ARC)</p>
+  </div>
+  <div class="credito" data-nao-copy>Foto: divulgação ADVEC</div>
+  <div class="rodape"><span>Proposta para a ADVEC</span><b>08 / 16</b></div>
+</section>
+<section id="s09" class="slide" data-titulo="O senhor ensina. O resto é com a gente.">
+  <div class="deco fundo"></div>
+  <div class="deco estrelas"></div>
+  <div class="conteudo">
+    <div class="rotulo entra">O seu tempo</div>
+    <h2 class="entra">O senhor ensina. <em>O resto é com a gente.</em></h2>
+    <div class="meio">
+      <div class="tempo">
+        <div class="cartao leve entra"><div class="k">O senhor:</div><p class="t">escolhe o tema, ensina, responde às perguntas que escolher e ora.</p></div>
+        <div class="cartao entra"><div class="k">Nossa equipe, com uma pessoa da ADVEC:</div><p class="t">convite, sala, perguntas, quem fala ao vivo, as mensagens escritas e os pedidos de oração.</p></div>
+      </div>
+      <p class="pergunta entra">Qual pergunta do seu povo o senhor responderia primeiro?</p>
+    </div>
+  </div>
+  <div class="rodape"><span>Proposta para a ADVEC</span><b>09 / 16</b></div>
+</section>
+<section id="s10" class="slide app" data-titulo="Na aula, o povo também fala">
+  <div class="deco fundo"></div>
+  <div class="deco estrelas"></div>
+  <div class="conteudo">
+    <div class="rotulo entra">No dia da aula</div>
+    <h2 class="entra">Na aula, o povo <em>também fala</em></h2>
+    <p class="provoca entra">Na Vigília, pelo menos 2.211 mensagens. <b>Quem estava em casa pôde falar?</b></p>
+    <div class="telas meio">
+        <div class="func"><div class="cel" style="--k:0" role="img" aria-label="Tela do nosso app: a sala da aula ao vivo"><div class="tela" style="--tela:var(--tela-a1)"></div><div class="lupa" aria-hidden="true" style="top:146px;height:49px;background-image:var(--tela-a1);background-size:331px auto;background-position:-23px -81px"></div></div>
+          <div class="exp entra"><h3>A sala da aula</h3><p>A aula acontece numa sala própria, dentro do nosso app.</p><p class="resolve"><b>Resolve:</b> o encontro que não encontramos ganha lugar fixo, com dia e hora.</p></div></div>
+        <div class="func"><div class="cel" style="--k:1" role="img" aria-label="Tela do nosso app: convite para falar na aula, com câmera e microfone"><div class="tela" style="--tela:var(--tela-a2)"></div><div class="lupa" aria-hidden="true" style="top:140px;height:41px;background-image:var(--tela-a2);background-size:331px auto;background-position:-23px -28px"></div></div>
+          <div class="exp entra"><h3>Chamar para falar</h3><p>O convite sai em nome do senhor e pede câmera e microfone.</p><p class="resolve"><b>Resolve:</b> quem está em casa não fica só escrevendo: é chamado a falar.</p></div></div>
+        <div class="func"><div class="cel" style="--k:2" role="img" aria-label="Tela do nosso app: grupo de oração com pedidos do povo, texto e nomes cobertos"><div class="tela" style="--tela:var(--tela-a3)"></div></div>
+          <div class="exp entra"><h3>O pedido de oração</h3><p>O povo escreve o pedido no grupo de oração.</p><p class="resolve"><b>Resolve:</b> 8 de 12 pediam oração. Aqui, o pedido não se perde nas mensagens.</p></div></div>
+    </div>
+  </div>
+  <div class="reais">Telas reais do nosso app · nomes e dados cobertos</div>
+  <div class="rodape"><span>Proposta para a ADVEC</span><b>10 / 16</b></div>
+</section>
+<section id="s11" class="slide app" data-titulo="A aula acaba. A Palavra continua.">
+  <div class="deco fundo"></div>
+  <div class="deco estrelas"></div>
+  <div class="conteudo">
+    <div class="rotulo entra">Entre uma aula e outra</div>
+    <h2 class="entra">A aula acaba. <em>A Palavra continua.</em></h2>
+    <p class="provoca entra">Hoje, a conversa acaba quando a live acaba. <b>E nos outros dias?</b></p>
+    <div class="telas meio">
+        <div class="func"><div class="cel" style="--k:0" role="img" aria-label="Tela do nosso app: a Palavra do Dia, com versículo e reflexão"><div class="tela" style="--tela:var(--tela-b1)"></div></div>
+          <div class="exp entra"><h3>A Palavra de manhã e à noite</h3><p>Um versículo e uma reflexão curta esperam quem abre o app.</p><p class="resolve"><b>Resolve:</b> quem foi à aula tem motivo para voltar todo dia.</p></div></div>
+        <div class="func"><div class="cel" style="--k:1" role="img" aria-label="Tela do nosso app: a Reflexão da Noite, com versículo, reflexão e o espaço para anotar o que a Palavra marcou"><div class="tela" style="--tela:var(--tela-b2)"></div></div>
+          <div class="exp entra"><h3>O que a Palavra marcou</h3><p>Embaixo de cada Palavra, quem lê anota o que ela marcou.</p><p class="resolve"><b>Resolve:</b> a conversa continua; quem ouve também responde à Palavra.</p></div></div>
+        <div class="func"><div class="cel" style="--k:2" role="img" aria-label="Tela do nosso app: o pastor toca no microfone e grava um recado, que aparece no alto do app"><div class="tela" style="--tela:var(--tela-b3)"></div></div>
+          <div class="exp entra"><h3>A voz do pastor</h3><p>Se o senhor quiser, toca no microfone e grava um recado.</p><p class="resolve"><b>Resolve:</b> quem abre o app ouve o senhor chamar para a próxima aula.</p></div></div>
+    </div>
+  </div>
+  <div class="reais">Telas reais do nosso app · nomes e dados cobertos</div>
+  <div class="rodape"><span>Proposta para a ADVEC</span><b>11 / 16</b></div>
+</section>
+<section id="s12" class="slide app" data-titulo="A casa cuida e conhece quem chega">
+  <div class="deco fundo"></div>
+  <div class="deco estrelas"></div>
+  <div class="conteudo">
+    <div class="rotulo entra">O cuidado da casa</div>
+    <h2 class="entra">A casa cuida e <em>conhece quem chega</em></h2>
+    <p class="provoca entra">Foram 82.272 visualizações na Vigília. <b>Quantas a casa conhece pelo nome?</b></p>
+    <div class="telas meio">
+        <div class="func"><div class="cel" style="--k:0" role="img" aria-label="Tela do nosso app: abrir e fechar o grupo de oração e nomear quem cuida"><div class="tela" style="--tela:var(--tela-c1)"></div></div>
+          <div class="exp entra"><h3>Quem cuida do grupo</h3><p>A equipe abre e fecha o grupo e nomeia quem cuida.</p><p class="resolve"><b>Resolve:</b> gente da casa apaga o que desrespeita a oração.</p></div></div>
+        <div class="func"><div class="cel" style="--k:1" role="img" aria-label="Tela do nosso app: a lista de quem criou conta, com nomes, e-mails e datas cobertos"><div class="tela" style="--tela:var(--tela-c2)"></div></div>
+          <div class="exp entra"><h3>Quem chegou, com nome</h3><p>Cada pessoa que cria conta entra na lista da casa, com nome e data.</p><p class="resolve"><b>Resolve:</b> visualização não tem nome; aqui, cada um que chega tem.</p></div></div>
+        <div class="func"><div class="cel" style="--k:2" role="img" aria-label="Tela do nosso app: país, estado e cidade de quem criou conta, números cobertos"><div class="tela" style="--tela:var(--tela-c3)"></div></div>
+          <div class="exp entra"><h3>Cidade, estado e país</h3><p>Mostra de que país, estado e cidade vêm as contas.</p><p class="resolve"><b>Resolve:</b> a casa sabe de onde vem quem chega, e a lista é da igreja.</p></div></div>
+    </div>
+  </div>
+  <div class="reais">Telas reais do nosso app · nomes e dados cobertos</div>
+  <div class="rodape"><span>Proposta para a ADVEC</span><b>12 / 16</b></div>
+</section>
+<section id="s13" class="slide" data-titulo="Nada vai ao ar antes de funcionar no teste">
+  <div class="deco fundo"></div>
+  <div class="deco estrelas"></div>
+  <div class="conteudo">
+    <div class="rotulo entra">A ferramenta</div>
+    <h2 class="entra">Nada vai ao ar <em>antes de funcionar no teste</em></h2>
+    <div class="ferr meio">
+      <div class="cartao entra"><div class="k">Já existe:</div>
+        <ul><li>a sala da aula, com mensagens escritas</li><li>chamar alguém para falar, com câmera e microfone</li><li>o grupo de oração, que a equipe abre e fecha</li><li>a Palavra de manhã e à noite e o recado de voz.</li></ul></div>
+      <div class="cartao falta entra"><div class="k">Falta montar e testar:</div>
+        <p class="t">inscrição, perguntas antes, presença, lembretes, gravação e pôr o app no celular de cada um, inclusive iPhone e fora do Brasil.</p></div>
+    </div>
+  </div>
+  <div class="rodape"><span>Proposta para a ADVEC</span><b>13 / 16</b></div>
+</section>
+<section id="s14" class="slide" data-titulo="A ADVEC como igreja fundadora">
+  <div class="deco fundo"></div>
+  <div class="deco mescla m14" aria-hidden="true"></div>
+  <div class="deco estrelas"></div>
+  <div class="conteudo">
+    <div class="rotulo entra">A primeira temporada</div>
+    <h2 class="entra">A ADVEC como <em>igreja fundadora</em></h2>
+    <div class="meio">
+      <div class="cartao temporada entra">
+        <p class="t"><span class="quinzenal-txt">Seis aulas em três meses.</span><span class="mensal-txt">Seis aulas em seis meses.</span> Na 3ª e na 6ª, avaliamos juntos.</p>
+        <div class="seis" aria-hidden="true" data-nao-copy><span>1</span><span>2</span><span class="av">3</span><span>4</span><span>5</span><span class="av">6</span></div>
+      </div>
+      <div class="regras">
+        <div class="cartao entra">Metas combinadas antes: <span class="ph">[●]</span></div>
+        <div class="cartao entra">A lista é da igreja. Nada publicado sem autorização por escrito.</div>
+        <div class="cartao entra">Aberta a todos. Parceiro Ministerial: benefício a mais, combinado com a AVEC: <span class="ph">[●]</span></div>
+        <div class="cartao entra">Quem fala e o que entra no ar: <b>o senhor decide</b>, com a pessoa da ADVEC.</div>
+      </div>
+    </div>
+  </div>
+  <div class="credito cm" data-nao-copy>Foto: divulgação ADVEC</div>
+  <div class="rodape"><span>Proposta para a ADVEC</span><b>14 / 16</b></div>
+</section>
+<section id="s15" class="slide ano v27" data-luz="forte" data-titulo="A sede e as filiais na mesma aula">
+  <div class="deco fundo"></div>
+  <div class="deco mescla m15" aria-hidden="true"></div>
+  <div class="deco estrelas"></div>
+  <div class="deco raios" style="--rx:76%"><i style="--r:-26deg;--d:.2s;--a:.12"></i><i style="--r:-8deg;--d:1.3s;--a:.18"></i><i style="--r:10deg;--d:.7s;--a:.16"></i><i style="--r:28deg;--d:2s;--a:.1"></i></div>
+  <div class="uniao" aria-hidden="true" data-nao-copy>
+    <svg viewBox="0 0 500 480">
+      <defs><radialGradient id="brilho"><stop offset="0" stop-color="#fbeccd" stop-opacity="1"/><stop offset=".25" stop-color="#f3c979" stop-opacity=".75"/><stop offset="1" stop-color="#f3c979" stop-opacity="0"/></radialGradient></defs>
+      <path class="arco" style="--i:0" d="M70 90 C 120 200, 190 240, 250 250"/>
+      <path class="arco" style="--i:1" d="M440 110 C 400 210, 320 240, 250 250"/>
+      <path class="arco" style="--i:2" d="M150 430 C 170 330, 210 280, 250 250"/>
+      <circle class="halo" cx="250" cy="250" r="70"/>
+      <circle class="no" cx="250" cy="250" r="7"/>
+      <circle class="no" cx="70" cy="90" r="6"/><circle class="no" cx="440" cy="110" r="6"/><circle class="no" cx="150" cy="430" r="6"/>
+      <text class="lbl centro-lbl" x="250" y="345" text-anchor="middle">A aula</text>
+      <text class="lbl" x="70" y="66" text-anchor="middle">Estados Unidos</text>
+      <text class="lbl" x="440" y="86" text-anchor="middle">Portugal</text>
+      <text class="lbl" x="150" y="464" text-anchor="middle">Brasil</text>
+    </svg>
+  </div>
+  <div class="conteudo">
+    <div class="rotulo entra">Rumo a 2027 · Ano da Unidade</div>
+    <h2 class="entra">A sede e as filiais<br><em>na mesma aula</em></h2>
+    <div class="t3">
+      <p class="entra">Brasil, Portugal e Estados Unidos convidados para a mesma aula, depois do teste.</p>
+      <p class="entra">Uma irmã de uma filial manda a pergunta, com o pastor dela por perto, e ouve a resposta.</p>
+      <p class="entra">Todos oram juntos. Cada um volta à sua igreja.</p>
+    </div>
+  </div>
+  <div class="faixa-verso">
+    <p class="verso verso-anim">“Para que todos sejam <em>um</em> (…)”</p>
+    <p class="ref entra" style="--e0:2.2s">João 17:21 <small>(ARC, como na página do Ano da Unidade)</small></p>
+  </div>
+  <div class="credito cm" data-nao-copy>Arte: divulgação ADVEC</div>
+  <div class="rodape"><span>Proposta para a ADVEC</span><b>15 / 16</b></div>
+</section>
+<section id="s16" class="slide" data-titulo="Um primeiro passo, juntos">
+  <div class="deco fundo"></div>
+  <div class="deco mescla m16" aria-hidden="true"></div>
+  <div class="deco logo-advec fecho" role="img" aria-label="Logo da Assembleia de Deus Vitória em Cristo" data-nao-copy></div>
+  <div class="deco estrelas"></div>
+  <div class="conteudo">
+    <div class="rotulo entra">O próximo passo</div>
+    <h2 class="entra">Um primeiro passo, <em>juntos</em></h2>
+    <div class="meio">
+      <div class="passos">
+        <div class="cartao entra"><p class="k">Quem caminha conosco</p><p class="t">Uma pessoa da sua confiança, que conhece o povo e a casa.</p></div>
+        <div class="cartao entra"><p class="k">O primeiro encontro</p><p class="t">Uma aula de teste, fechada, só com a sua equipe, sobre a pergunta que o senhor escolheu.</p></div>
+      </div>
+      <div class="depois">
+        <p class="entra">A data, combinamos com a pessoa que o senhor indicar. Quem ensina: <span class="ph">[●]</span></p>
+        <p class="forte entra">O senhor vê funcionar com a sua equipe. Depois, abrimos ao povo no tempo da casa.</p>
+      </div>
+      <p class="contato entra">Contato: <span class="ph">[●]</span></p>
+    </div>
+  </div>
+  <div class="credito cm" data-nao-copy>Foto: divulgação ADVEC</div>
+  <div class="rodape"><span>Proposta para a ADVEC</span><b>16 / 16</b></div>
+</section>
+<footer id="fim">
+  <p>Vire o celular para ver os slides inteiros.</p>
+  <p><a href="apresentacao-advec-v6.pdf">Baixar o PDF</a> · <a href="./?animada">Versão animada (para computador)</a></p>
+</footer>
+</div>
+<main id="trilho" aria-label="Slides">
   <figure class="pag"><img src="slides/slide-01.jpg" width="1280" height="720" decoding="async" alt="Página 1 de 16: Capa"></figure>
-  <figure class="pag"><img src="slides/slide-02.jpg" width="1280" height="720" decoding="async" alt="Página 2 de 16: Não viemos ensinar o senhor a ensinar"></figure>
-  <figure class="pag"><img src="slides/slide-03.jpg" width="1280" height="720" decoding="async" alt="Página 3 de 16: O senhor conhece este povo. Três palpites."></figure>
-  <figure class="pag"><img src="slides/slide-04.jpg" width="1280" height="720" decoding="async" alt="Página 4 de 16: Quando a casa chama, o povo responde"></figure>
-  <figure class="pag"><img src="slides/slide-05.jpg" width="1280" height="720" decoding="async" alt="Página 5 de 16: Atos 8:31"></figure>
-  <figure class="pag"><img src="slides/slide-06.jpg" width="1280" height="720" decoding="async" alt="Página 6 de 16: Hoje, a conversa acaba quando a live acaba"></figure>
-  <figure class="pag"><img src="slides/slide-07.jpg" width="1280" height="720" decoding="async" alt="Página 7 de 16: Não é ideia nossa. A casa já disse."></figure>
-  <figure class="pag"><img src="slides/slide-08.jpg" width="1280" height="720" decoding="async" alt="Página 8 de 16: A cada 15 dias, o senhor responde ao vivo"></figure>
-  <figure class="pag"><img src="slides/slide-09.jpg" width="1280" height="720" decoding="async" alt="Página 9 de 16: O senhor ensina. O resto é com a gente."></figure>
-  <figure class="pag"><img src="slides/slide-10.jpg" width="1280" height="720" decoding="async" alt="Página 10 de 16: Na aula, o povo também fala"></figure>
-  <figure class="pag"><img src="slides/slide-11.jpg" width="1280" height="720" decoding="async" alt="Página 11 de 16: A aula acaba. A Palavra continua."></figure>
-  <figure class="pag"><img src="slides/slide-12.jpg" width="1280" height="720" decoding="async" alt="Página 12 de 16: A casa cuida e conhece quem chega"></figure>
-  <figure class="pag"><img src="slides/slide-13.jpg" width="1280" height="720" decoding="async" alt="Página 13 de 16: Nada vai ao ar antes de funcionar no teste"></figure>
-  <figure class="pag"><img src="slides/slide-14.jpg" width="1280" height="720" decoding="async" alt="Página 14 de 16: A ADVEC como igreja fundadora"></figure>
-  <figure class="pag"><img src="slides/slide-15.jpg" width="1280" height="720" decoding="async" alt="Página 15 de 16: A sede e as filiais na mesma aula"></figure>
-  <figure class="pag"><img src="slides/slide-16.jpg" width="1280" height="720" decoding="async" alt="Página 16 de 16: Um primeiro passo, juntos"></figure>
+  <figure class="pag"><img src="slides/slide-02.jpg" width="1280" height="720" decoding="async" loading="lazy" alt="Página 2 de 16: Não viemos ensinar o senhor a ensinar"></figure>
+  <figure class="pag"><img src="slides/slide-03.jpg" width="1280" height="720" decoding="async" loading="lazy" alt="Página 3 de 16: O senhor conhece este povo. Três palpites."></figure>
+  <figure class="pag"><img src="slides/slide-04.jpg" width="1280" height="720" decoding="async" loading="lazy" alt="Página 4 de 16: Quando a casa chama, o povo responde"></figure>
+  <figure class="pag"><img src="slides/slide-05.jpg" width="1280" height="720" decoding="async" loading="lazy" alt="Página 5 de 16: Atos 8:31"></figure>
+  <figure class="pag"><img src="slides/slide-06.jpg" width="1280" height="720" decoding="async" loading="lazy" alt="Página 6 de 16: Hoje, a conversa acaba quando a live acaba"></figure>
+  <figure class="pag"><img src="slides/slide-07.jpg" width="1280" height="720" decoding="async" loading="lazy" alt="Página 7 de 16: Não é ideia nossa. A casa já disse."></figure>
+  <figure class="pag"><img src="slides/slide-08.jpg" width="1280" height="720" decoding="async" loading="lazy" alt="Página 8 de 16: A cada 15 dias, o senhor responde ao vivo"></figure>
+  <figure class="pag"><img src="slides/slide-09.jpg" width="1280" height="720" decoding="async" loading="lazy" alt="Página 9 de 16: O senhor ensina. O resto é com a gente."></figure>
+  <figure class="pag"><img src="slides/slide-10.jpg" width="1280" height="720" decoding="async" loading="lazy" alt="Página 10 de 16: Na aula, o povo também fala"></figure>
+  <figure class="pag"><img src="slides/slide-11.jpg" width="1280" height="720" decoding="async" loading="lazy" alt="Página 11 de 16: A aula acaba. A Palavra continua."></figure>
+  <figure class="pag"><img src="slides/slide-12.jpg" width="1280" height="720" decoding="async" loading="lazy" alt="Página 12 de 16: A casa cuida e conhece quem chega"></figure>
+  <figure class="pag"><img src="slides/slide-13.jpg" width="1280" height="720" decoding="async" loading="lazy" alt="Página 13 de 16: Nada vai ao ar antes de funcionar no teste"></figure>
+  <figure class="pag"><img src="slides/slide-14.jpg" width="1280" height="720" decoding="async" loading="lazy" alt="Página 14 de 16: A ADVEC como igreja fundadora"></figure>
+  <figure class="pag"><img src="slides/slide-15.jpg" width="1280" height="720" decoding="async" loading="lazy" alt="Página 15 de 16: A sede e as filiais na mesma aula"></figure>
+  <figure class="pag"><img src="slides/slide-16.jpg" width="1280" height="720" decoding="async" loading="lazy" alt="Página 16 de 16: Um primeiro passo, juntos"></figure>
 </main>
-<div id="dica">Deslize para o lado · vire o celular para ver maior<br><a href="apresentacao-advec-v6.pdf">PDF</a> · <a href="./?animada">versão animada</a></div>
 <script>
-  // toque: quarto esquerdo volta, o resto avança (deslizar continua funcionando); setas também
+(function () {
   var t = document.getElementById('trilho');
-  function vai(d) { var i = Math.round(t.scrollLeft / t.clientWidth) + d; t.scrollTo({ left: Math.max(0, Math.min(15, i)) * t.clientWidth, behavior: 'smooth' }); }
-  t.addEventListener('click', function (e) { vai(e.clientX < innerWidth / 4 ? -1 : 1); });
-  addEventListener('keydown', function (e) {
-    if (['ArrowRight', 'ArrowDown', 'PageDown', ' '].indexOf(e.key) >= 0) { e.preventDefault(); vai(1); }
-    else if (['ArrowLeft', 'ArrowUp', 'PageUp'].indexOf(e.key) >= 0) { e.preventDefault(); vai(-1); }
+  var site = document.getElementById('site');
+  var secs = document.querySelectorAll('#site .slide');
+  var n = secs.length;
+  // em pé = altura >= largura (a mesma regra do CSS "orientation"); lido na hora, porque o matchMedia
+  // do Safari pode chegar atrasado e, nesse meio tempo, o site já está escondido (todos os topos = 0)
+  function emPeAgora() { return window.innerHeight >= window.innerWidth; }
+  var modo = emPeAgora();
+  // slide na tela (0 a 15), guardado em separado em pé e deitado
+  var emPe = 0, deitado = 0;
+
+  function noSite() {   // em pé: o último slide cujo topo já passou de 1/3 da tela
+    var y = window.pageYOffset + window.innerHeight / 3, i = 0;
+    for (var k = 0; k < n; k++) if (secs[k].offsetTop <= y) i = k;
+    return i;
+  }
+  function noTrilho() { return t.clientWidth ? Math.round(t.scrollLeft / t.clientWidth) : deitado; }
+  function limita(i) { return Math.max(0, Math.min(n - 1, i)); }
+
+  // o slide fica guardado na aba: se o Safari recarregar a página (volta do WhatsApp), abre no mesmo
+  var CHAVE = 'aula-ao-vivo-slide', ultimo = -1;
+  function guarda(i) { if (i === ultimo) return; ultimo = i; try { sessionStorage.setItem(CHAVE, String(i)); } catch (e) {} }
+
+  window.addEventListener('scroll', function () { if (modo && emPeAgora() && site.offsetHeight) { emPe = noSite(); guarda(emPe); } }, { passive: true });
+  t.addEventListener('scroll', function () { if (!modo && !emPeAgora() && t.clientWidth) { deitado = noTrilho(); guarda(deitado); } }, { passive: true });
+
+  // ao virar o celular, abre no mesmo slide (de novo depois, quando a tela já assentou)
+  var alvo = 0, tA, tB, tC;
+  function poe() {
+    if (emPeAgora()) { window.scrollTo(0, alvo ? secs[alvo].offsetTop : 0); emPe = alvo; }
+    else { t.scrollLeft = alvo * t.clientWidth; deitado = alvo; }
+  }
+  function para() { clearTimeout(tA); clearTimeout(tB); clearTimeout(tC); }
+  function poeVarias() { para(); poe(); tA = setTimeout(poe, 80); tB = setTimeout(poe, 350); tC = setTimeout(poe, 800); }
+  // se a pessoa já mexeu, os reajustes atrasados não desfazem o gesto dela
+  ['touchstart', 'wheel', 'mousedown', 'keydown'].forEach(function (ev) { window.addEventListener(ev, para, { capture: true, passive: true }); });
+  function confere() {
+    var m = emPeAgora();
+    if (m === modo) return;
+    alvo = m ? deitado : emPe;
+    modo = m;
+    poeVarias();
+  }
+  window.addEventListener('resize', confere);
+  window.addEventListener('orientationchange', function () { setTimeout(confere, 50); setTimeout(confere, 300); });
+  var mq = window.matchMedia('(orientation: portrait)');
+  if (mq.addEventListener) mq.addEventListener('change', confere); else if (mq.addListener) mq.addListener(confere);
+
+  // ao abrir: link direto (#s09) ou o slide guardado nesta aba
+  var h = /^#s(\d\d)$/.exec(location.hash), salvo = null;
+  if (h) salvo = limita(+h[1] - 1);
+  else { try { var v = sessionStorage.getItem(CHAVE); if (v !== null && /^\d+$/.test(v)) salvo = limita(+v); } catch (e) {} }
+  if (salvo !== null) {
+    emPe = deitado = alvo = salvo;
+    if (document.readyState === 'complete') poeVarias(); else window.addEventListener('load', poeVarias);
+  }
+
+  // deitado: toque no quarto esquerdo volta, no resto avança; deslizar também passa
+  function vai(d) {
+    var i = limita(noTrilho() + d);
+    deitado = i; guarda(i);
+    if ('scrollBehavior' in document.documentElement.style) t.scrollTo({ left: i * t.clientWidth, behavior: 'smooth' });
+    else t.scrollLeft = i * t.clientWidth;
+  }
+  t.addEventListener('click', function (e) { vai(e.clientX < window.innerWidth / 4 ? -1 : 1); });
+  // teclado (computador ou teclado ligado): setas e espaço passam o slide nos dois modos
+  document.addEventListener('keydown', function (e) {
+    var f = ['ArrowRight', 'ArrowDown', 'PageDown', ' '].indexOf(e.key) >= 0, b = ['ArrowLeft', 'ArrowUp', 'PageUp'].indexOf(e.key) >= 0;
+    if (!f && !b) return;
+    e.preventDefault();
+    if (emPeAgora()) { alvo = limita(noSite() + (f ? 1 : -1)); poe(); }
+    else vai(f ? 1 : -1);
   });
-  // ao virar o celular, fica na mesma página
-  var atual = 0;
-  t.addEventListener('scroll', function () { atual = Math.round(t.scrollLeft / t.clientWidth); }, { passive: true });
-  addEventListener('resize', function () { t.scrollLeft = atual * t.clientWidth; });
+})();
 </script>
 </body>
 </html>
