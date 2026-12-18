@@ -358,9 +358,14 @@
   /* tela preta (B ou ponto) */
   body.preto::after { content: ""; position: fixed; inset: 0; background: #000; z-index: 40; }
 
+  /* "Reduzir movimento" ligado: a peça continua viva, sem balançar nem girar (só aparece e esmaece) */
   @media (prefers-reduced-motion: reduce) {
-    *, *::before, *::after { animation: none !important; transition: none !important; }
-    #particulas { display: none; }
+    @keyframes balanca { from, to { transform: none; } }
+    @keyframes deriva { to { transform: none; } }
+    @keyframes deriva2 { to { transform: none; } }
+    @keyframes celEntra { from { opacity: 0; transform: perspective(900px) rotateY(5deg) translateY(16px); } }
+    @keyframes pulsa { from { opacity: .3; } }
+    @keyframes entraFundo { from { opacity: 0; } }
   }
 </style>
 <!-- modo estático: vale na impressão/PDF e em ?estatico=1 (o JS troca o media para "all") -->
@@ -1195,7 +1200,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
   var medidos = 0, lentos = 0;
   function quadro(t) {
     var c = B.classList, mexe = de || vira || abrir.t0 + abrir.dur > t;
-    var vivo = !reduz && !c.contains('leve') && !c.contains('com-notas') && t - tAcordou < 180000;
+    var vivo = !c.contains('leve') && !c.contains('com-notas') && t - tAcordou < 180000;
     if (c.contains('preto') || (!mexe && !vivo)) { rodando = false; desenha(t, 0); return; }
     if (!mexe && t - ultimo < 32) { requestAnimationFrame(quadro); return; }   // parado: 30 quadros por segundo bastam
     var ms = t - ultimo, dt = Math.min(.05, ms / 1000); ultimo = t;
@@ -1258,7 +1263,8 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       var p = pose(n), t = performance.now();
       if (inicio || reduz) {
         agora.c.copy(p.c); agora.t.copy(p.t); agora.luz = p.luz; agora.calor = p.calor; de = null;
-        if (inicio && n === 0 && !reduz) { poeLivro(Math.PI); abrir = { de: Math.PI, para: 0, t0: t + 700, dur: 2600 }; }
+        if (!inicio && atualI >= 0 && n !== atualI && ang < .01) vira = { dir: n > atualI ? 1 : -1, t0: t + 120 };
+        if (inicio && n === 0) { poeLivro(Math.PI); abrir = { de: Math.PI, para: 0, t0: t + 700, dur: 2600 }; }
       } else {
         de = { c: agora.c.clone(), t: agora.t.clone(), luz: agora.luz, calor: agora.calor }; para = p; t0 = t;
         if (atualI >= 0 && n !== atualI && ang < .01) vira = { dir: n > atualI ? 1 : -1, t0: t + 120 };
@@ -1293,7 +1299,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
   var q = new URLSearchParams(location.search);
   if (q.has('estatico')) { document.getElementById('css-estatico').media = 'all'; document.documentElement.classList.add('estatico'); return; }
 
-  var B = document.body, reduz = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var B = document.body;
   var palco = document.getElementById('palco'), notas = document.getElementById('notas'), contador = document.getElementById('contador');
   var ULTIMA = slides.length - 1;                // última página = o fecho; as setas param nela
   var soFalas = q.has('falas'), falas = null;    // janela só das falas (P), sincronizada por postMessage
@@ -1344,7 +1350,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
     if (n < 0 || n > ULTIMA || n === atual) return;
     var velho = slides[atual], novo = slides[n];
     velho.classList.remove('ativo');
-    if (!reduz) { velho.classList.add('sai'); setTimeout(function () { velho.classList.remove('sai'); }, 250); }
+    { velho.classList.add('sai'); setTimeout(function () { velho.classList.remove('sai'); }, 250); }
     novo.classList.remove('sai'); atual = n; novo.classList.add('ativo');
     history.replaceState(null, '', '#' + (n + 1));
     if (window.cena3d) cena3d.vai(n);
@@ -1509,7 +1515,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
   g.fillStyle = rg; g.fillRect(0, 0, 32, 32);
   function nova(y) { return { x: Math.random() * xmax, y: y, v: .12 + Math.random() * .4, r: 3 + Math.random() * 10, a: .12 + Math.random() * .45, f: Math.random() * 6.28 }; }
   function espalha() { P = []; vis = 0; for (var i = 0; i < 70; i++) P.push(nova(Math.random() * 720)); }
-  function precisa() { var c = B.classList; return !reduz && luz > 0 && !c.contains('com3d') && !c.contains('parado') && !c.contains('com-notas') && !c.contains('leve') && !c.contains('preto'); }
+  function precisa() { var c = B.classList; return luz > 0 && !c.contains('com3d') && !c.contains('parado') && !c.contains('com-notas') && !c.contains('leve') && !c.contains('preto'); }
   function liga() { if (!rodando && precisa()) { rodando = true; requestAnimationFrame(quadro); } }
   function quadro(t) {
     if (!precisa()) { rodando = false; return; }
