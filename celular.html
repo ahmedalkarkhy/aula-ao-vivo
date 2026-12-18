@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<title>Aula ao vivo a cada 15 dias · Proposta para a ADVEC</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #060d18; -webkit-text-size-adjust: 100%; }
+  body { color: #f4ead8; font: 14px/1.45 "Avenir Next", -apple-system, system-ui, sans-serif; }
+  #trilho { display: flex; height: 100%; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory;
+    overscroll-behavior: contain; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+  #trilho::-webkit-scrollbar { display: none; }
+  .pag { flex: 0 0 100%; height: 100%; margin: 0; box-sizing: border-box; scroll-snap-align: center; scroll-snap-stop: always;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+  .pag img { display: block; width: 100%; height: 100%; object-fit: contain; }
+  #dica { display: none; }
+  @media (orientation: portrait) {
+    #dica { display: block; position: fixed; left: 0; right: 0; bottom: max(26px, env(safe-area-inset-bottom)); text-align: center; color: rgba(244,234,216,.78); }
+    #dica a { color: #f0c46a; }
+  }
+</style>
+</head>
+<body>
+<main id="trilho">
+  <figure class="pag"><img src="slides/slide-01.jpg" width="1280" height="720" decoding="async" alt="Página 1 de 16: Capa"></figure>
+  <figure class="pag"><img src="slides/slide-02.jpg" width="1280" height="720" decoding="async" alt="Página 2 de 16: Não viemos ensinar o senhor a ensinar"></figure>
+  <figure class="pag"><img src="slides/slide-03.jpg" width="1280" height="720" decoding="async" alt="Página 3 de 16: O senhor conhece este povo. Três palpites."></figure>
+  <figure class="pag"><img src="slides/slide-04.jpg" width="1280" height="720" decoding="async" alt="Página 4 de 16: Quando a casa chama, o povo responde"></figure>
+  <figure class="pag"><img src="slides/slide-05.jpg" width="1280" height="720" decoding="async" alt="Página 5 de 16: Atos 8:31"></figure>
+  <figure class="pag"><img src="slides/slide-06.jpg" width="1280" height="720" decoding="async" alt="Página 6 de 16: Hoje, a conversa acaba quando a live acaba"></figure>
+  <figure class="pag"><img src="slides/slide-07.jpg" width="1280" height="720" decoding="async" alt="Página 7 de 16: Não é ideia nossa. A casa já disse."></figure>
+  <figure class="pag"><img src="slides/slide-08.jpg" width="1280" height="720" decoding="async" alt="Página 8 de 16: A cada 15 dias, o senhor responde ao vivo"></figure>
+  <figure class="pag"><img src="slides/slide-09.jpg" width="1280" height="720" decoding="async" alt="Página 9 de 16: O senhor ensina. O resto é com a gente."></figure>
+  <figure class="pag"><img src="slides/slide-10.jpg" width="1280" height="720" decoding="async" alt="Página 10 de 16: Na aula, o povo também fala"></figure>
+  <figure class="pag"><img src="slides/slide-11.jpg" width="1280" height="720" decoding="async" alt="Página 11 de 16: A aula acaba. A Palavra continua."></figure>
+  <figure class="pag"><img src="slides/slide-12.jpg" width="1280" height="720" decoding="async" alt="Página 12 de 16: A casa cuida e conhece quem chega"></figure>
+  <figure class="pag"><img src="slides/slide-13.jpg" width="1280" height="720" decoding="async" alt="Página 13 de 16: Nada vai ao ar antes de funcionar no teste"></figure>
+  <figure class="pag"><img src="slides/slide-14.jpg" width="1280" height="720" decoding="async" alt="Página 14 de 16: A ADVEC como igreja fundadora"></figure>
+  <figure class="pag"><img src="slides/slide-15.jpg" width="1280" height="720" decoding="async" alt="Página 15 de 16: A sede e as filiais na mesma aula"></figure>
+  <figure class="pag"><img src="slides/slide-16.jpg" width="1280" height="720" decoding="async" alt="Página 16 de 16: Um primeiro passo, juntos"></figure>
+</main>
+<div id="dica">Deslize para o lado · vire o celular para ver maior<br><a href="apresentacao-advec-v6.pdf">PDF</a> · <a href="./?animada">versão animada</a></div>
+<script>
+  // toque: quarto esquerdo volta, o resto avança (deslizar continua funcionando); setas também
+  var t = document.getElementById('trilho');
+  function vai(d) { var i = Math.round(t.scrollLeft / t.clientWidth) + d; t.scrollTo({ left: Math.max(0, Math.min(15, i)) * t.clientWidth, behavior: 'smooth' }); }
+  t.addEventListener('click', function (e) { vai(e.clientX < innerWidth / 4 ? -1 : 1); });
+  addEventListener('keydown', function (e) {
+    if (['ArrowRight', 'ArrowDown', 'PageDown', ' '].indexOf(e.key) >= 0) { e.preventDefault(); vai(1); }
+    else if (['ArrowLeft', 'ArrowUp', 'PageUp'].indexOf(e.key) >= 0) { e.preventDefault(); vai(-1); }
+  });
+  // ao virar o celular, fica na mesma página
+  var atual = 0;
+  t.addEventListener('scroll', function () { atual = Math.round(t.scrollLeft / t.clientWidth); }, { passive: true });
+  addEventListener('resize', function () { t.scrollLeft = atual * t.clientWidth; });
+</script>
+</body>
+</html>
