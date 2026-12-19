@@ -4,6 +4,10 @@
 <meta name="robots" content="noindex, nofollow, noarchive">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Aula ao vivo">
 <meta name="theme-color" content="#04070d">
 <link rel="icon" href="data:,">
 <link rel="preload" href="fontes/inter.woff2" as="font" type="font/woff2" crossorigin>
@@ -462,7 +466,18 @@
   /* apresentador (N, P), PDF e modo estático: sem barra, sem progresso, sem aviso */
   .com-notas #barra, .so-falas #barra, .so-falas #prog, .so-falas #virar,
   .estatico #barra, .estatico #prog, .estatico #virar { display: none !important; }
-  @media print { #barra, #prog, #virar { display: none !important; } }
+  /* iPhone deitado no Safari: a página rola para o Safari recolher as barras dele (o slide fica parado, fixo na tela) */
+  html.rolar-barras:not(.estatico) { height: auto; overflow-x: hidden; overflow-y: auto; scrollbar-width: none; }
+  html.rolar-barras:not(.estatico)::-webkit-scrollbar { display: none; }
+  html.rolar-barras:not(.estatico) body { height: auto; min-height: calc(100vh + 3000px); overflow: visible; }
+  #cheia-dica { display: none; }
+  .mostra-dica #cheia-dica { display: block; position: fixed; top: max(10px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%);
+      z-index: 50; pointer-events: none; white-space: nowrap; padding: 9px 16px; border-radius: 22px; background: rgba(8,17,30,.94);
+      border: 1px solid rgba(217,164,65,.45); color: #f3e7cf; font: 500 14px/1.3 var(--sans); letter-spacing: .02em;
+      box-shadow: 0 6px 24px rgba(0,0,0,.45); animation: dicaChega .4s ease both; }
+  @keyframes dicaChega { from { opacity: 0; } }
+  .so-falas #cheia-dica, .com-notas #cheia-dica, .estatico #cheia-dica { display: none !important; }
+  @media print { #barra, #prog, #virar, #cheia-dica { display: none !important; } }
 </style>
 <style id="css-estatico" media="print">
   html, body { height: auto; overflow: visible; background: #04070d; }
@@ -851,6 +866,7 @@
 </div>
 
 <div id="prog" aria-hidden="true"></div>
+<div id="cheia-dica" aria-hidden="true">↑ Deslize para cima para ver em tela cheia</div>
 <div id="virar" role="button">Gire a tela na horizontal para ver melhor · toque para fechar</div>
 <nav id="barra" aria-label="Navegação dos slides"><button type="button" id="b-ant" aria-label="Slide anterior"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><span id="b-num">1 / 16</span><button type="button" id="b-prox" aria-label="Próximo slide"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button><button type="button" id="b-cheia" aria-label="Tela cheia" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button><a id="b-pdf" href="apresentacao-advec-v6.pdf" download aria-label="Baixar o PDF" title="Baixar o PDF"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg></a></nav>
 <div id="notas" aria-live="polite"><div class="cab"><span id="n-num"></span><span id="n-tit"></span><span id="n-modo">ritmo mensal ligado</span><span class="dica">N fecha (nunca abrir com a TV espelhada) · P falas em outra janela · ← → navega · número + Enter vai à página · B tela preta · F tela cheia · M ritmo mensal · L modo leve</span></div><div id="n-texto"></div><div id="n-prox"></div></div>
@@ -1477,6 +1493,42 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
       else (raiz.requestFullscreen || raiz.webkitRequestFullscreen).call(raiz);
     });
   }
+  // v9m · tela cheia ao deitar o celular. Android: o 1º toque depois de deitar pede tela cheia (o navegador exige um toque).
+  // iPhone: a página não pode pedir tela cheia; ela rola, o Safari recolhe as barras quando o dedo desliza para cima,
+  // e um aviso ensina (só até a 1ª vez que as barras somem). Aberta pela Tela de Início, já vem sem barras.
+  var celular = toque && Math.min(screen.width, screen.height) < 600;
+  var temCheia = !!(document.fullscreenEnabled || document.webkitFullscreenEnabled);
+  var instalado = navigator.standalone === true || matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches;
+  var pedeCheia = false, eraDeitado = null, dicaVez = false, viuCheia = false, tDica;
+  try { viuCheia = !!sessionStorage.getItem('aula-cheia'); } catch (e) {}
+  function escondeDica() { clearTimeout(tDica); raiz.classList.remove('mostra-dica'); }
+  function ajustaCheia() {
+    if (zoom()) return;
+    var d = celular && !instalado && !raiz.classList.contains('estatico') && !matchMedia('(orientation: portrait)').matches;
+    if (d !== eraDeitado) { eraDeitado = d; pedeCheia = d && temCheia; dicaVez = false; }   // acabou de deitar
+    raiz.classList.toggle('rolar-barras', d && !temCheia);
+    if (!d) { if (scrollY) scrollTo(0, 0); escondeDica(); return; }
+    if (temCheia) return;
+    if (innerHeight >= Math.min(screen.width, screen.height) - 20) {   // as barras do Safari sumiram
+      escondeDica();
+      if (!viuCheia) { viuCheia = true; try { sessionStorage.setItem('aula-cheia', '1'); } catch (e) {} }
+    } else if (!viuCheia && !dicaVez) {
+      dicaVez = true; raiz.classList.add('mostra-dica'); tDica = setTimeout(escondeDica, 7000);
+    }
+  }
+  addEventListener('touchend', function (e) {
+    if (!pedeCheia || !e.isTrusted || barra.contains(e.target) || virar.contains(e.target)) return;
+    pedeCheia = false;
+    if (document.fullscreenElement || document.webkitFullscreenElement) return;
+    var deNovo = function () { if (eraDeitado && !document.fullscreenElement && !document.webkitFullscreenElement) pedeCheia = true; };   // negado: tenta no próximo toque
+    try { var r = (raiz.requestFullscreen || raiz.webkitRequestFullscreen).call(raiz); if (r && r.catch) r.catch(deNovo); } catch (er) { deNovo(); }
+  }, { passive: true });
+  cheia.addEventListener('click', function () { pedeCheia = false; });   // usou o botão da barra: já escolheu
+  addEventListener('touchstart', function () { if (raiz.classList.contains('mostra-dica')) escondeDica(); }, { passive: true });
+  addEventListener('resize', ajustaCheia);
+  addEventListener('orientationchange', function () { setTimeout(ajustaCheia, 150); setTimeout(ajustaCheia, 600); });
+  if (window.visualViewport) visualViewport.addEventListener('resize', ajustaCheia);
+  ajustaCheia();
   // aviso de girar: some com um toque e não volta nesta aba
   function fechaVirar() { fechouAviso = Date.now(); raiz.classList.add('virar-fechado'); try { sessionStorage.setItem('aula-virar', '1'); } catch (e) {} }
   try { if (sessionStorage.getItem('aula-virar')) raiz.classList.add('virar-fechado'); } catch (e) {}
